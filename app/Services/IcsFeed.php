@@ -19,7 +19,7 @@ class IcsFeed
         $lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
-            'PRODID:-//'.$this->escape((string) setting('brand_name', 'Tyrian Homes')).'//Lettings//EN',
+            'PRODID:-//'.$this->escape((string) setting('brand_name', 'MoLiving')).'//Lettings//EN',
             'CALSCALE:GREGORIAN',
             'METHOD:PUBLISH',
             'X-WR-CALNAME:'.$this->escape($name),

@@ -78,6 +78,7 @@ Route::withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::cla
         Route::get('calendar/{property:slug}/{token}.ics', [CalendarFeedController::class, 'availability'])->name('calendar.availability');
         Route::get('calendar/private/{token}.ics', [CalendarFeedController::class, 'private'])->name('calendar.private');
         Route::get('manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
+        Route::get('my-home/{token}/app.webmanifest', [PwaController::class, 'tenant'])->middleware('throttle:portal')->name('tenant.portal.manifest');
         Route::get('sw.js', [PwaController::class, 'serviceWorker'])->name('pwa.sw');
         Route::get('offline', [PwaController::class, 'offline'])->name('pwa.offline');
         Route::get('sitemap.xml', SitemapController::class)->name('sitemap');

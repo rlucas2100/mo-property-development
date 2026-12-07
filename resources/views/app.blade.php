@@ -46,7 +46,9 @@
         <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
         <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
         <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
-        <link rel="manifest" href="{{ route('pwa.manifest') }}">
+        @if (! empty($page['props']['manifest']))
+            <link rel="manifest" href="{{ $page['props']['manifest'] }}">
+        @endif
 
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])

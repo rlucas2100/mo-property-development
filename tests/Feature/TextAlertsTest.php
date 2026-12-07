@@ -286,11 +286,11 @@ it('shows each person their alerts, and the owner how texts are going', function
 });
 
 it('keeps texts to plain letters, and to one text where it can', function () {
-    $text = SmsText::make('Zoë’s “boiler” isn’t working 🔥 – no hot water…', 'https://example.test/admin/issues/12', 'Tyrian Homes');
-    expect($text)->toBe('Tyrian Homes: Zoe\'s "boiler" isn\'t working - no hot water... https://example.test/admin/issues/12')
+    $text = SmsText::make('Zoë’s “boiler” isn’t working 🔥 – no hot water…', 'https://example.test/admin/issues/12', 'MoLiving');
+    expect($text)->toBe('MoLiving: Zoe\'s "boiler" isn\'t working - no hot water... https://example.test/admin/issues/12')
         ->and(SmsText::segments($text))->toBe(1);
 
-    $long = SmsText::make(str_repeat('A very long message about a repair. ', 20), 'https://example.test/admin/issues/12', 'Tyrian Homes');
+    $long = SmsText::make(str_repeat('A very long message about a repair. ', 20), 'https://example.test/admin/issues/12', 'MoLiving');
     expect(SmsText::length($long))->toBeLessThanOrEqual(160)
         ->and($long)->toEndWith('... https://example.test/admin/issues/12')
         ->and(SmsText::segments($long))->toBe(1);

@@ -26,7 +26,7 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
-const brand = computed(() => page.props.site?.brand ?? 'Tyrian Homes');
+const brand = computed(() => page.props.site?.brand ?? 'MoLiving');
 const roomsFrom = computed(() => {
     const prices = props.homes
         .filter((home) => home.letType === 'rooms' && home.price)

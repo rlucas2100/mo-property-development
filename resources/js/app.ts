@@ -13,13 +13,36 @@ import { initializeFlashToast } from '@/lib/flashToast';
 import { startStatistics } from '@/lib/statistics';
 import type { ReadingSettings, SharedAnalytics } from '@/types';
 
-let brand = 'Tyrian Homes';
+let brand = 'MoLiving';
 
 type Shared = {
     name?: string;
+    manifest?: string | null;
     reading?: ReadingSettings | null;
     analytics?: SharedAnalytics;
 };
+
+// The app a phone can install from this page (the server decides which), kept
+// up to date as pages change without a reload, such as just after signing in.
+function setManifest(href?: string | null): void {
+    let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+
+    if (!href) {
+        link?.remove();
+
+        return;
+    }
+
+    if (!link) {
+        link = document.createElement('link');
+        link.rel = 'manifest';
+        document.head.append(link);
+    }
+
+    if (link.getAttribute('href') !== href) {
+        link.setAttribute('href', href);
+    }
+}
 
 void createInertiaApp({
     title: (title) =>
@@ -42,6 +65,7 @@ void createInertiaApp({
         const props = page.props as Shared;
         brand = props.name ?? brand;
         applyReading(props.reading);
+        setManifest(props.manifest);
         startStatistics(props.analytics);
 
         app.directive('focus', {
@@ -62,6 +86,7 @@ router.on('navigate', (event) => {
     const props = event.detail.page.props as Shared;
     brand = props.name ?? brand;
     applyReading(props.reading);
+    setManifest(props.manifest);
 });
 
 // Light or dark colours, before anything is drawn.

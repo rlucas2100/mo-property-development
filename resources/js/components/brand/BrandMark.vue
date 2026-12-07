@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* The fanlight over a London front door: the Tyrian Homes mark. */
+/* The fanlight over a London front door: the MoLiving mark. */
 withDefaults(defineProps<{ tile?: boolean; title?: string }>(), {
     tile: false,
     title: undefined,

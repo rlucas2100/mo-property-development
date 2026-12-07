@@ -33,6 +33,14 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => setting('brand_name'),
+            // The app a phone can install from this page: a tenant's own page for
+            // them, the admin for the team, and none for visitors to the public
+            // pages, who would only find a sign-in page in it.
+            'manifest' => match (true) {
+                $request->routeIs('tenant.portal') => route('tenant.portal.manifest', ['token' => (string) $request->route('token')]),
+                $user !== null => route('pwa.manifest'),
+                default => null,
+            },
             'site' => fn () => [
                 'brand' => setting('brand_name'),
                 'tagline' => setting('brand_tagline'),
