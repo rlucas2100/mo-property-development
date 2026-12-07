@@ -65,7 +65,7 @@ const reasons = [
     },
     {
         title: 'Clear, fair rent',
-        body: 'Rooms come with bills included, and there are no admin fees. You always know what you pay and when.',
+        body: 'Every room shows its rent up front, and there are no admin fees. You always know what you pay and when.',
     },
 ];
 </script>
@@ -89,7 +89,7 @@ const reasons = [
                 >
                     <template v-if="roomsFrom"
                         >Rooms in Clapham Junction from {{ roomsFrom }} a month,
-                        bills included.
+                        plus bills.
                     </template>
                     A family house nearby, and a cottage in the Surrey Hills for
                     short stays.

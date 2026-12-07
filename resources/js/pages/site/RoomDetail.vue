@@ -223,7 +223,7 @@ const readText = computed(() =>
                     :price="room.rentLabel"
                     per="a month"
                     :availability="room.availability"
-                    :bills-included="room.billsIncluded"
+                    :bills="room.billsIncluded ? 'included' : 'extra'"
                     :notes="[
                         room.deposit
                             ? `Deposit ${money(room.deposit)}, protected in a government scheme`

@@ -46,7 +46,8 @@ class ContentSeeder extends Seeder
 
             if ($property->wasRecentlyCreated) {
                 foreach ($rooms as $i => $room) {
-                    Room::query()->create($room + ['property_id' => $property->id, 'sort_order' => $i + 1]);
+                    // A room follows its home on bills unless it says otherwise.
+                    Room::query()->create($room + ['property_id' => $property->id, 'sort_order' => $i + 1, 'bills_included' => $data['bills_included'] ?? false]);
                 }
             }
         }
@@ -157,15 +158,13 @@ class ContentSeeder extends Seeder
 
     private function homes(): array
     {
-        $bills = 'Gas, electricity, water, council tax and broadband';
-
         return [
             'junction-flat' => [
                 'area' => 'clapham-junction',
                 'name' => 'Junction Flat',
                 'headline' => 'Three double rooms in a bright flat, a few minutes from Clapham Junction station',
-                'summary' => 'A three-bedroom flat in a former council block, let room by room. Shared kitchen, bathroom and living room, with bills and broadband included.',
-                'description' => "A well-kept three-bedroom flat in a solid, brick-built former council block, a few minutes' walk from Clapham Junction station. Each bedroom is let on its own, so you share the kitchen, bathroom and living room with two other people.\n\nThe rooms come furnished with a bed, wardrobe, desk and chair. Bills are included: gas, electricity, water, council tax and broadband.\n\nThe flat is looked after directly by the family who own it, not an agency. Repairs can be reported online at any time, day or night.",
+                'summary' => 'A three-bedroom flat in a former council block, let room by room. Shared kitchen, bathroom and living room.',
+                'description' => "A well-kept three-bedroom flat in a solid, brick-built former council block, a few minutes' walk from Clapham Junction station. Each bedroom is let on its own, so you share the kitchen, bathroom and living room with two other people.\n\nThe rooms come furnished with a bed, wardrobe, desk and chair. Bills are not included in the rent.\n\nThe flat is looked after directly by the family who own it, not an agency. Repairs can be reported online at any time, day or night.",
                 'property_type' => 'flat',
                 'building' => 'Former council block',
                 'let_type' => 'rooms',
@@ -176,8 +175,7 @@ class ContentSeeder extends Seeder
                 'has_lift' => false,
                 'outdoor_space' => 'Balcony',
                 'furnished' => 'furnished',
-                'bills_included' => true,
-                'bills_note' => $bills,
+                'bills_included' => false,
                 'council' => 'Wandsworth',
                 'council_tax_band' => 'C',
                 'epc_rating' => 'C',
@@ -189,7 +187,7 @@ class ContentSeeder extends Seeder
                 'location_label' => "A few minutes' walk from Clapham Junction station",
                 'public_lat' => 51.4655,
                 'public_lng' => -0.1676,
-                'features' => ['Fully furnished rooms', 'Bills and broadband included', 'Gas central heating', 'Washing machine', 'Balcony', 'Five minutes to the station'],
+                'features' => ['Fully furnished rooms', 'Gas central heating', 'Washing machine', 'Balcony', 'Five minutes to the station'],
                 'house_rules' => ['No smoking inside', 'Quiet after 11pm on weeknights', 'Let housemates know if a guest is staying over', 'Keep the kitchen and bathroom tidy (a rota helps)'],
                 'placeholder_art' => 'block',
                 'is_featured' => true,
@@ -204,8 +202,8 @@ class ContentSeeder extends Seeder
                 'area' => 'clapham-junction',
                 'name' => 'Park Flat',
                 'headline' => 'Two double rooms in a friendly flat between Clapham Junction and Battersea Park',
-                'summary' => 'A two-bedroom flat in a former council block, let room by room. Shared kitchen and bathroom, with bills and broadband included.',
-                'description' => "A tidy two-bedroom flat in a brick-built former council block, between Clapham Junction and Battersea Park. Each double room is let on its own, so you share the kitchen and bathroom with one other person.\n\nBoth rooms come furnished with a double bed, wardrobe and desk. Bills are included: gas, electricity, water, council tax and broadband.\n\nBattersea Park is about 15 minutes' walk away, and Clapham Junction station about 10.",
+                'summary' => 'A two-bedroom flat in a former council block, let room by room. Shared kitchen and bathroom.',
+                'description' => "A tidy two-bedroom flat in a brick-built former council block, between Clapham Junction and Battersea Park. Each double room is let on its own, so you share the kitchen and bathroom with one other person.\n\nBoth rooms come furnished with a double bed, wardrobe and desk. Bills are not included in the rent.\n\nBattersea Park is about 15 minutes' walk away, and Clapham Junction station about 10.",
                 'property_type' => 'flat',
                 'building' => 'Former council block',
                 'let_type' => 'rooms',
@@ -215,8 +213,7 @@ class ContentSeeder extends Seeder
                 'floor_level' => 'Second floor',
                 'has_lift' => false,
                 'furnished' => 'furnished',
-                'bills_included' => true,
-                'bills_note' => $bills,
+                'bills_included' => false,
                 'council' => 'Wandsworth',
                 'council_tax_band' => 'B',
                 'epc_rating' => 'C',
@@ -227,7 +224,7 @@ class ContentSeeder extends Seeder
                 'location_label' => 'Between Clapham Junction and Battersea Park',
                 'public_lat' => 51.4705,
                 'public_lng' => -0.1640,
-                'features' => ['Furnished double rooms', 'Bills and broadband included', 'Gas central heating', 'Washing machine', '15 minutes to Battersea Park'],
+                'features' => ['Furnished double rooms', 'Gas central heating', 'Washing machine', '15 minutes to Battersea Park'],
                 'house_rules' => ['No smoking inside', 'Quiet after 11pm on weeknights', 'Keep the kitchen and bathroom tidy'],
                 'placeholder_art' => 'block',
                 'is_featured' => true,

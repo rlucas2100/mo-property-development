@@ -347,7 +347,13 @@ const readText = computed(() =>
                     :price="home.price?.label ?? null"
                     :per="home.price?.per ?? null"
                     :availability="home.availability"
-                    :bills-included="home.billsIncluded"
+                    :bills="
+                        home.billsIncluded
+                            ? 'included'
+                            : shortStay
+                              ? null
+                              : 'extra'
+                    "
                     :notes="[
                         home.minNights
                             ? `Stays of ${home.minNights} nights or more`

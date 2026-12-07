@@ -88,6 +88,8 @@ withDefaults(
                     >{{ home.price.per
                     }}<template v-if="home.billsIncluded"
                         >, bills included</template
+                    ><template v-else-if="home.letType !== 'short_stay'"
+                        >, plus bills</template
                     ></span
                 >
             </p>

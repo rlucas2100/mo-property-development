@@ -5,8 +5,9 @@ namespace App\Support;
 /**
  * The landlord guide in the admin: the rules that matter for letting rooms and
  * homes in England, in plain words, with what to do next. Checked against
- * GOV.UK and council guidance on 6 December 2026. A guide, not legal advice:
- * the law changes, so check the official links before acting on anything big.
+ * GOV.UK and council guidance on 6 December 2026, and the lodgers topic on
+ * 7 December 2026. A guide, not legal advice: the law changes, so check the
+ * official links before acting on anything big.
  */
 final class Guide
 {
@@ -30,6 +31,7 @@ final class Guide
                 ['heading' => 'The Information Sheet', 'body' => "The government's \"Renters' Rights Act Information Sheet 2026\" had to be given to tenants with written tenancies by 31 May 2026. Give the document itself, printed or attached to an email. A link to it on its own doesn't count.\n\nIf anyone hasn't had it, give it to them now. Councils can fine up to £7,000 for not doing it. The tenancy pages show who still needs it."],
                 ['heading' => 'Fines and enforcement', 'body' => 'Councils have had stronger powers since 27 December 2025, including fines of up to £7,000, and up to £40,000 for serious or repeated breaches. In some cases tenants can also claim back rent through a rent repayment order.'],
                 ['heading' => 'What happens next', 'body' => "The landlord database opens on 15 December 2026, region by region. A landlord ombudsman is expected around 2028. Awaab's Law (strict deadlines for damp, mould and emergencies) has no start date for private landlords yet: the consultation closes on 18 December 2026. The Decent Homes Standard will apply to private rented homes from 2035."],
+                ['heading' => 'Lodgers are different', 'body' => 'These rules are for tenants. A lodger lives in your own home, shares your kitchen, bathroom or living room, and has far fewer rights. See Lodgers.'],
             ],
             'actions' => [
                 'Check every tenant has been given the Information Sheet.',
@@ -42,7 +44,41 @@ final class Guide
                 ['label' => "Guide to the Renters' Rights Act (GOV.UK)", 'url' => 'https://www.gov.uk/government/publications/guide-to-the-renters-rights-act/guide-to-the-renters-rights-act'],
                 ['label' => 'Implementing the Act: the roadmap (GOV.UK)', 'url' => 'https://www.gov.uk/government/publications/renters-rights-act-2025-implementation-roadmap/implementing-the-renters-rights-act-2025-our-roadmap-for-reforming-the-private-rented-sector'],
             ],
-            'related' => ['rent-increases', 'ending-tenancies', 'pets', 'fair-letting'],
+            'related' => ['lodgers', 'rent-increases', 'ending-tenancies', 'pets', 'fair-letting'],
+        ],
+
+        'lodgers' => [
+            'title' => 'Lodgers',
+            'icon' => 'bed-double',
+            'checked' => '7 December 2026',     // added after the rest; the others use CHECKED
+            'short' => 'A lodger rents a room in the home you live in. Lodgers have far fewer rights than tenants: the Renters\' Rights Act rules for tenants don\'t cover them.',
+            'points' => [
+                'A lodger lives in your own home and shares a kitchen, bathroom or living room with you or your family. If you don\'t live there, the people renting rooms are almost always tenants, whatever their agreement calls them.',
+                'Lodgers don\'t have assured tenancies, so the Renters\' Rights Act rules for tenants don\'t apply to them. There are no Section 8 notices and no Form 4A.',
+                'To end the agreement, give "reasonable notice": usually one rent period, so a month if they pay monthly. You don\'t need a court order.',
+                'The rent is what you both agree, and a lodger has no right to challenge it. Agree any rise in writing before it starts.',
+                'You don\'t have to protect a lodger\'s deposit in a scheme. The Tenant Fees Act still applies: no fees, a deposit of no more than 5 weeks\' rent, and a holding deposit of no more than 1 week\'s rent.',
+                'You can include bills in a lodger\'s rent. If you charge for gas or electricity separately, you can\'t charge more than you paid.',
+            ],
+            'sections' => [
+                ['heading' => 'Lodger or tenant?', 'body' => "It depends on who lives there, not on what the agreement calls it.\n\nShares your home: you or your family live there and share a kitchen, bathroom or living room with them. They are an \"excluded occupier\", with the fewest rights.\n\nLives in your home but shares nothing: for example, a self-contained part of your house. They have \"basic protection\".\n\nYou don't live there: they are almost always a tenant, with the full rights in the Renters' Rights Act, even if the agreement says \"lodger\" or \"licence\"."],
+                ['heading' => 'Two things to watch in a family', 'body' => "In a purpose-built block of flats, such as a former council block, you must live in the same flat. Living in another flat in the block doesn't count.\n\nIf a relative lives in the home but the owner doesn't, the lodger rules may not apply, and the person renting the room could be a full tenant. Get advice before relying on them."],
+                ['heading' => 'When it ends', 'body' => "A lodger who shares your home: give reasonable notice, usually one rent period. It doesn't have to be in writing, but write it down anyway. When the notice runs out you can change the lock on their room, even if their things are still inside, but you must let them collect their belongings. Never use or threaten force.\n\nA lodger with basic protection: give a written notice to quit of at least 4 weeks. If they don't leave, you need a court order.\n\nA lodger who wants to leave gives the notice in your agreement: usually 4 weeks if they pay weekly, or a month if they pay monthly."],
+                ['heading' => 'Tax and council tax', 'body' => "The Rent a Room scheme lets you earn up to £7,500 a year tax-free from letting furnished rooms in your own home, or £3,750 if you share the income with someone else. It can't be used for a home split into separate flats, and if you use it you can't claim expenses.\n\nThe council tax stays yours, but you can include part of it in the rent. If you lived on your own, tell the council: the single person discount usually ends when a lodger moves in.\n\nHaving more than one lodger at a time can mean Capital Gains Tax when you sell the home. Ask an accountant."],
+                ['heading' => 'Safety', 'body' => "You're still responsible for keeping the home safe and in good repair. A lodger who pays rent makes you a landlord for gas safety, so you need a gas safety check every year by a Gas Safe registered engineer.\n\nThe rules on electrical reports every 5 years and on alarms don't cover a lodger who shares your home. Keep the electrics safe and fit smoke and carbon monoxide alarms anyway.\n\nWith 3 or more lodgers, your home may count as a shared house (an HMO) and need a licence. See Shared flats and licences in Wandsworth."],
+            ],
+            'actions' => [
+                'Write a short lodger agreement: the rent, what it includes (such as bills), the deposit, the notice period and the house rules.',
+                'Check the lodger\'s right to rent before they move in, just as you would for a tenant.',
+                'Book the yearly gas safety check and keep the certificate.',
+            ],
+            'links' => [
+                ['label' => 'Rent a room in your home (GOV.UK)', 'url' => 'https://www.gov.uk/rent-room-in-your-home'],
+                ['label' => 'Renting a room in someone\'s home: lodgers (GOV.UK)', 'url' => 'https://www.gov.uk/renting-a-room-in-someones-home-lodgers'],
+                ['label' => 'Rent a Room Scheme helpsheet HS223 (GOV.UK)', 'url' => 'https://www.gov.uk/government/publications/rent-a-room-for-traders-hs223-self-assessment-helpsheet'],
+                ['label' => 'Gas safety for landlords, including lodgers (HSE)', 'url' => 'https://www.hse.gov.uk/gas/domestic/faqlandlord.htm'],
+            ],
+            'related' => ['renters-rights-act', 'deposits', 'right-to-rent', 'tax'],
         ],
 
         'rent-increases' => [
@@ -92,7 +128,7 @@ final class Guide
             'links' => [
                 ['label' => "Guide to the Renters' Rights Act (GOV.UK)", 'url' => 'https://www.gov.uk/government/publications/guide-to-the-renters-rights-act/guide-to-the-renters-rights-act'],
             ],
-            'related' => ['deposits', 'renters-rights-act'],
+            'related' => ['deposits', 'renters-rights-act', 'lodgers'],
         ],
 
         'deposits' => [
@@ -116,7 +152,7 @@ final class Guide
             'links' => [
                 ['label' => 'Deposit protection schemes and landlords (GOV.UK)', 'url' => 'https://www.gov.uk/deposit-protection-schemes-and-landlords'],
             ],
-            'related' => ['ending-tenancies', 'fair-letting'],
+            'related' => ['ending-tenancies', 'fair-letting', 'lodgers'],
         ],
 
         'repairs-standards' => [
@@ -303,7 +339,7 @@ final class Guide
             'links' => [
                 ['label' => 'Making Tax Digital for Income Tax (GOV.UK)', 'url' => 'https://www.gov.uk/government/collections/making-tax-digital-for-income-tax'],
             ],
-            'related' => ['short-lets'],
+            'related' => ['short-lets', 'lodgers'],
         ],
 
         'energy' => [

@@ -31,7 +31,7 @@ class PropertyController extends Controller
             'homes' => $homes->map(fn (Property $p) => Present::card($p))->values(),
             'filters' => ['region' => $filters['region'] ?? null, 'type' => $filters['type'] ?? null],
             'mode' => 'all',
-        ])->withViewData('seo', Seo::make('Homes and rooms to rent', 'Rooms to rent in Clapham Junction with bills included, a family home near Northcote Road, and a cottage in the Surrey Hills for short stays.'));
+        ])->withViewData('seo', Seo::make('Homes and rooms to rent', 'Rooms to rent in Clapham Junction, a family home near Northcote Road, and a cottage in the Surrey Hills for short stays.'));
     }
 
     public function shortStays(): Response

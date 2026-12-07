@@ -24,8 +24,6 @@ const props = defineProps<{
     };
 }>();
 
-const startHome = props.homes.find((h) => h.id === props.initial.property_id);
-
 const form = useForm({
     tenant_id: props.initial.tenant_id,
     property_id: props.initial.property_id,
@@ -36,7 +34,7 @@ const form = useForm({
     rent_amount: '',
     rent_frequency: 'monthly' as 'monthly' | 'weekly',
     rent_due_day: 1,
-    bills_included: startHome?.letType === 'rooms',
+    bills_included: false,
     deposit_amount: '',
 });
 

@@ -131,7 +131,7 @@ class SampleDataSeeder extends Seeder
         $tenancies = [];
         foreach ($people as $key => [$person, $tenancy]) {
             $tenant = Tenant::query()->create($person + ['is_sample' => true]);
-            $tenancies[$key] = Tenancy::query()->create($tenancy + ['tenant_id' => $tenant->id, 'status' => 'active', 'is_sample' => true]);
+            $tenancies[$key] = Tenancy::query()->create($tenancy + ['tenant_id' => $tenant->id, 'status' => 'active', 'bills_included' => false, 'is_sample' => true]);
             $tenancies[$key]->issuePortalToken();
         }
 
@@ -420,14 +420,12 @@ class SampleDataSeeder extends Seeder
         $add(['property_id' => $homes['surrey-hills-cottage']->id, 'category' => 'insurance', 'description' => 'Holiday let insurance (yearly)', 'supplier' => 'Sample Insurance Ltd', 'amount' => 54000, 'paid_on' => $ago(120)]);
         $add(['category' => 'professional', 'description' => 'Accountant: tax return', 'supplier' => 'Sample Accountants', 'amount' => 45000, 'paid_on' => $ago(300)]);
 
-        // Monthly bills for the two shared flats (bills are included in the rent).
+        // Council tax for the two shared flats. Bills aren't included in the rent, but
+        // the council charges the owner when a home is let room by room.
         foreach ([0, 1, 2] as $monthsAgo) {
             $on = $this->today->subMonthsNoOverflow($monthsAgo)->startOfMonth()->addDays(4)->min($this->today)->toDateString();
-            foreach (['junction-flat' => [16500, 9600], 'park-flat' => [12000, 8400]] as $slug => [$energy, $councilTax]) {
-                $id = $homes[$slug]->id;
-                $add(['property_id' => $id, 'category' => 'utilities', 'description' => 'Gas and electricity', 'supplier' => 'Sample Energy', 'amount' => $energy, 'paid_on' => $on]);
-                $add(['property_id' => $id, 'category' => 'utilities', 'description' => 'Broadband', 'supplier' => 'Sample Broadband', 'amount' => 3500, 'paid_on' => $on]);
-                $add(['property_id' => $id, 'category' => 'council_tax', 'description' => 'Council tax', 'supplier' => 'Wandsworth Council', 'amount' => $councilTax, 'paid_on' => $on]);
+            foreach (['junction-flat' => 9600, 'park-flat' => 8400] as $slug => $councilTax) {
+                $add(['property_id' => $homes[$slug]->id, 'category' => 'council_tax', 'description' => 'Council tax', 'supplier' => 'Wandsworth Council', 'amount' => $councilTax, 'paid_on' => $on]);
             }
         }
 

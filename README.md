@@ -35,8 +35,9 @@ Live address, once uploaded: https://www.ryanlucas.co.uk/mohit
   accountant with Making Tax Digital categories.
 - **Statistics:** website visitors, enquiries through to tenancies, income,
   occupancy and repairs, with CSV and PDF downloads.
-- **Landlord guide:** the Renters' Rights Act and other rules in plain
-  English, with links to GOV.UK (checked December 2026).
+- **Landlord guide:** the Renters' Rights Act, what lodgers can and can't
+  expect, and other rules in plain English, with links to GOV.UK (checked
+  December 2026).
 - **People:** owner, manager, helper and viewer roles, two-factor sign-in and
   passkeys.
 - **Alerts** by email and text message, with quiet hours and a morning summary.

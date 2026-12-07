@@ -37,6 +37,7 @@ it('opens every admin page', function () {
         route('admin.search', ['q' => 'Priya']) => 'admin/Search',
         route('admin.guide') => 'admin/Guide/Index',
         route('admin.guide.show', 'renters-rights-act') => 'admin/Guide/Show',
+        route('admin.guide.show', 'lodgers') => 'admin/Guide/Show',
         route('admin.messages.index') => 'admin/Messages/Index',
         route('admin.messages.create') => 'admin/Messages/Create',
         route('admin.messages.show', Message::query()->firstOrFail()) => 'admin/Messages/Show',

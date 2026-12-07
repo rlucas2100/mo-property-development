@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RecordLastSeen;
+use App\Http\Middleware\RedirectToHttps;
 use App\Http\Middleware\RunAutomation;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -44,10 +45,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Plain random codes and choices, read by the page's script or the statistics address.
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'tyr_consent', 'tyr_vid', 'tyr_sid', 'tyr_staff']);
 
-        $middleware->web(prepend: [EnsureInstalled::class, SecurityHeaders::class], append: [
+        $middleware->web(prepend: [RedirectToHttps::class, EnsureInstalled::class, SecurityHeaders::class], append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,
-            AddLinkHeadersForPreloadedAssets::class,
+            // Only the first 20 files go in the Link header: listing all of them made it longer
+            // than the live server accepts (about 8,000 characters), which gave a 500 error.
+            // The page itself still preloads every file.
+            AddLinkHeadersForPreloadedAssets::using(20),
         ]);
 
         // Stripe signs its webhook calls instead of sending a CSRF token.

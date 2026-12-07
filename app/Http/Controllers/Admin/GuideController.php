@@ -26,7 +26,7 @@ class GuideController extends Controller
             'topic' => ['key' => $topic] + $data,
             'related' => collect($data['related'])->filter(fn ($key) => isset(Guide::TOPICS[$key]))
                 ->map(fn ($key) => ['key' => $key, 'title' => Guide::TOPICS[$key]['title'], 'icon' => Guide::TOPICS[$key]['icon'], 'short' => Guide::TOPICS[$key]['short']])->values(),
-            'checked' => Guide::CHECKED,
+            'checked' => $data['checked'] ?? Guide::CHECKED,
         ]);
     }
 }

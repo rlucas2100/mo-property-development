@@ -58,6 +58,9 @@ withDefaults(
                         class="text-sm text-muted-foreground"
                         >, bills included</span
                     >
+                    <span v-else class="text-sm text-muted-foreground"
+                        >, plus bills</span
+                    >
                 </p>
                 <AvailabilityBadge :availability="room.availability" />
             </div>

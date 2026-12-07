@@ -25,7 +25,7 @@ class EnsureInstalled
                 .'<title>Nearly there</title><body style="font:18px/1.6 Verdana,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem;color:#1f1530">'
                 .'<h1 style="font-size:1.5rem">The site can\'t reach its database yet</h1>'
                 .'<p>Check the <code>DB_</code> lines in the <code>.env</code> file on the server match the database made in the hosting control panel, then reload this page.</p>'
-                .'<p>The full error is in <code>storage/logs/laravel.log</code>.</p></body></html>',
+                .'<p>The full error is in the newest file in <code>storage/logs</code>.</p></body></html>',
                 503,
                 ['Retry-After' => '60'],
             );

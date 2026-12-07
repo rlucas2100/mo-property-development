@@ -543,9 +543,8 @@ class AnalyticsDemoSeeder extends Seeder
             };
             $councilRise = $month->month >= 4 ? 1.0 : 0.95;
 
-            foreach (['junction-flat' => [14000, 9600], 'park-flat' => [10500, 8400]] as $slug => [$base, $council]) {
-                $add($slug, 'utilities', 'Gas and electricity', 'Sample Energy', (int) round($base * $energy / 100) * 100, $on);
-                $add($slug, 'utilities', 'Broadband', 'Sample Broadband', 3500, $on);
+            // The shared flats' tenants pay their own bills; the owner pays the council tax.
+            foreach (['junction-flat' => 9600, 'park-flat' => 8400] as $slug => $council) {
                 $add($slug, 'council_tax', 'Council tax', 'Wandsworth Council', (int) round($council * $councilRise), $on);
                 $add($slug, 'cleaning', 'Cleaner for the shared kitchen and bathroom', 'Sample Cleaning', 6000, $month->addDays(14));
             }

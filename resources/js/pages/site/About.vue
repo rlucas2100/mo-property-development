@@ -43,8 +43,8 @@ const phoneUrl = computed(() => telUrl(site.value?.phone));
                     at any time, with photos, and follow what happens next.
                 </li>
                 <li>
-                    <strong>Clear rent.</strong> Rooms include bills, and we
-                    never charge admin fees.
+                    <strong>Clear rent.</strong> Every room shows its rent up
+                    front, and we never charge admin fees.
                 </li>
                 <li>
                     <strong>Safe homes.</strong> Gas and electrical safety

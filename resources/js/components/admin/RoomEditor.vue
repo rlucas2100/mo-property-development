@@ -55,7 +55,7 @@ const form = useForm({
     description: r?.description ?? '',
     features: (r?.features ?? []).join('\n'),
     rent_pcm: r?.rent_pcm ?? '',
-    bills_included: r?.bills_included ?? true,
+    bills_included: r?.bills_included ?? false,
     availability: r?.availability ?? 'available',
     available_from: r?.available_from ?? '',
 });

@@ -191,6 +191,14 @@ file_put_contents("{$web}/index.php", <<<'PHP'
 
     PHP);
 
+// IONOS hosts many sites per server, so Apache's idea of the web root isn't the real folder.
+// Rewrite rules in a sub-folder must then be told their address, or every page but the
+// home page gives "not found".
+$base = rtrim((string) parse_url(SITE, PHP_URL_PATH), '/').'/';
+$rules = preg_replace('/^([ \t]*)RewriteEngine On[ \t]*\r?$/m', '$0'."\n".'${1}RewriteBase '.$base, (string) file_get_contents("{$web}/.htaccess"), 1, $found);
+(is_string($rules) && $found === 1) || fail('public/.htaccess has no "RewriteEngine On" line to add the RewriteBase after.');
+file_put_contents("{$web}/.htaccess", $rules);
+
 // The built files have a fingerprint in their names, so browsers can keep them for a year.
 file_put_contents("{$web}/build/assets/.htaccess", <<<'HTACCESS'
     <IfModule mod_headers.c>
@@ -237,7 +245,10 @@ $lines = ['lcd '.str_replace('\\', '/', $stage)];
 $notes = [];
 
 if (! is_array($before)) {
+    // sftp's "put -r" only copies into a folder that already exists on the server.
+    $lines[] = '-mkdir '.APP_FOLDER;
     $lines[] = 'put -r '.APP_FOLDER;
+    $lines[] = '-mkdir '.WEB_FOLDER;
     $lines[] = 'put -r '.WEB_FOLDER.' '.dirname(WEB_FOLDER).'/';
     if ($blank === []) {
         $lines[] = 'put ../production.env '.APP_FOLDER.'/.env';

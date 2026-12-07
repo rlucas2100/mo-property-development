@@ -12,12 +12,13 @@ const props = withDefaults(
         price: string | null;
         per?: string | null;
         availability: Availability;
-        billsIncluded?: boolean;
+        /* "extra" means the bills are paid on top of the rent. Leave it out for short stays. */
+        bills?: 'included' | 'extra' | null;
         notes?: (string | null)[];
         primary: { label: string; href: string };
         secondary?: { label: string; href: string } | null;
     }>(),
-    { per: null, billsIncluded: false, notes: () => [], secondary: null },
+    { per: null, bills: null, notes: () => [], secondary: null },
 );
 const page = usePage();
 const phone = computed(() => page.props.site?.phone);
@@ -37,8 +38,11 @@ const lines = computed(() => props.notes.filter(Boolean) as string[]);
             >
             <span class="text-muted-foreground">{{ per }}</span>
         </p>
-        <p v-if="billsIncluded" class="mt-1 font-medium text-good">
+        <p v-if="bills === 'included'" class="mt-1 font-medium text-good">
             Bills included
+        </p>
+        <p v-else-if="bills === 'extra'" class="mt-1 font-medium">
+            Bills not included
         </p>
         <AvailabilityBadge :availability="availability" class="mt-4" />
         <ul
