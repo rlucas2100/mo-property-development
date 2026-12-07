@@ -1,0 +1,495 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+| Tyrian Homes: Tyrian purple (the old royal dye), champagne gold for fine
+| lines only, and a cool pearl page. Cormorant Garamond speaks for the brand
+| in names and headings; Lexend carries everything people read and press,
+| because it was made for easier reading. Atkinson Hyperlegible is the
+| dyslexia-friendly choice in the reading settings.
+*/
+@theme {
+    --font-sans:
+        'Lexend Variable', 'Lexend', ui-sans-serif, system-ui, sans-serif;
+    --font-display:
+        'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia,
+        'Times New Roman', serif;
+    --font-atkinson:
+        'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
+
+    --color-tyrian-50: #f6f2f9;
+    --color-tyrian-100: #ece3f3;
+    --color-tyrian-200: #d9c6e6;
+    --color-tyrian-300: #bd9fd3;
+    --color-tyrian-400: #9b72ba;
+    --color-tyrian-500: #7c4f9f;
+    --color-tyrian-600: #5b2a86;
+    --color-tyrian-700: #4a206e;
+    --color-tyrian-800: #3b1550;
+    --color-tyrian-900: #2a0e3a;
+    --color-tyrian-950: #1a0724;
+
+    --color-gold-100: #f6eedd;
+    --color-gold-200: #ecdcb8;
+    --color-gold-300: #dcc28f;
+    --color-gold-400: #c9a96e;
+    --color-gold-500: #b08d4f;
+    --color-gold-600: #8f6f37;
+    --color-gold-700: #7a5a22;
+    --color-gold-800: #5c4318;
+
+    --color-pearl: #f7f5fa;
+    --color-ink: #23142e;
+
+    --color-good: #1d6b45;
+    --color-good-soft: #e3f3e8;
+    --color-warn: #8a4b00;
+    --color-warn-soft: #fdf0dc;
+    --color-bad: #a1262e;
+    --color-bad-soft: #fbe5e6;
+}
+
+@theme inline {
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-xl: calc(var(--radius) + 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+    --background: #f7f5fa;
+    --foreground: #23142e;
+    --card: #ffffff;
+    --card-foreground: #23142e;
+    --popover: #ffffff;
+    --popover-foreground: #23142e;
+    --primary: #5b2a86;
+    --primary-foreground: #ffffff;
+    --secondary: #efe8f5;
+    --secondary-foreground: #3b1550;
+    --muted: #efeaf3;
+    --muted-foreground: #5e4b6b;
+    --accent: #f1eaf7;
+    --accent-foreground: #3b1550;
+    --destructive: #a1262e;
+    --destructive-foreground: #ffffff;
+    --border: #e3dbea;
+    --input: #8a7a99; /* 3.9:1 on white, so form boxes are easy to see */
+    --ring: #5b2a86;
+    --radius: 0.75rem;
+
+    /* Charts: the brand purple, gold, and colours chosen to stay apart for colour-blind readers. */
+    /* Chart colours, in a fixed order, checked for colour-blind separation. */
+    --chart-1: #6f3e9d;
+    --chart-2: #bd8b31;
+    --chart-3: #0a80a3;
+    --chart-4: #72993d;
+    --chart-5: #b6456c;
+    --chart-grid: #ece6f1;
+
+    --sidebar: #2a0e3a;
+    --sidebar-foreground: #f3eef7;
+    --sidebar-primary: #c9a96e;
+    --sidebar-primary-foreground: #2a0e3a;
+    --sidebar-accent: #3b1550;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #45205c;
+    --sidebar-ring: #c9a96e;
+}
+
+.dark {
+    --background: #160b1e;
+    --foreground: #f3eef7;
+    --card: #21132b;
+    --card-foreground: #f3eef7;
+    --popover: #21132b;
+    --popover-foreground: #f3eef7;
+    --primary: #c4a2e4;
+    --primary-foreground: #1a0724;
+    --secondary: #2f1d3b;
+    --secondary-foreground: #f3eef7;
+    --muted: #2a1a35;
+    --muted-foreground: #c3b4cf;
+    --accent: #321f40;
+    --accent-foreground: #f3eef7;
+    --destructive: #f0868c;
+    --destructive-foreground: #1a0724;
+    --border: #3a2a47;
+    --input: #8e7c9f;
+    --ring: #dcc28f;
+
+    --chart-1: #ab82d8;
+    --chart-2: #bd903b;
+    --chart-3: #2696bc;
+    --chart-4: #85ac54;
+    --chart-5: #ca5f81;
+    --chart-grid: #33223f;
+
+    --sidebar: #120818;
+    --sidebar-foreground: #f3eef7;
+    --sidebar-primary: #dcc28f;
+    --sidebar-primary-foreground: #120818;
+    --sidebar-accent: #2a1436;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #2e1a3b;
+    --sidebar-ring: #dcc28f;
+
+    --color-good: #8fd3a8;
+    --color-good-soft: #163525;
+    --color-warn: #f2c27d;
+    --color-warn-soft: #3a2a12;
+    --color-bad: #f0868c;
+    --color-bad-soft: #3d1619;
+}
+
+/* Reading settings (Mohit is dyslexic; anyone can change these from the "Aa" button). */
+html.reading-font-atkinson {
+    --font-sans: var(--font-atkinson);
+}
+html.reading-font-system {
+    --font-sans:
+        ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial,
+        sans-serif;
+}
+html.reading-size-large {
+    font-size: 112.5%;
+}
+html.reading-size-larger {
+    font-size: 125%;
+}
+html.reading-size-largest {
+    font-size: 137.5%;
+}
+html.reading-spacing-wide body {
+    letter-spacing: 0.035em;
+    word-spacing: 0.14em;
+}
+html.reading-spacing-wide :where(p, li, dd, td, label) {
+    line-height: 1.95;
+}
+html.reading-tint:not(.dark) {
+    --background: #f8f1e1;
+    --card: #fffaf0;
+    --popover: #fffaf0;
+    --muted: #f1e8d6;
+}
+html.reading-motion-reduce *,
+html.reading-motion-reduce *::before,
+html.reading-motion-reduce *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    html {
+        -webkit-text-size-adjust: 100%;
+        scroll-padding-top: 5rem;
+    }
+
+    body {
+        @apply bg-background font-sans text-foreground antialiased;
+        line-height: 1.65;
+        font-feature-settings: 'kern';
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--ring);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background: var(--color-gold-200);
+        color: var(--color-ink);
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    /* The one bold thing: a deep "dye bath" band, finished with a fine gold line. */
+    .dye-band {
+        position: relative;
+        color: #fff;
+        background-color: #2a0e3a;
+        background-image:
+            radial-gradient(
+                90% 120% at 12% 0%,
+                rgb(124 79 159 / 0.55) 0%,
+                transparent 60%
+            ),
+            radial-gradient(
+                70% 90% at 100% 100%,
+                rgb(26 7 36 / 0.9) 0%,
+                transparent 70%
+            ),
+            linear-gradient(160deg, #4a206e 0%, #3b1550 38%, #24092f 100%);
+    }
+    .dye-band::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 1px;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            #c9a96e 12%,
+            #dcc28f 50%,
+            #c9a96e 88%,
+            transparent
+        );
+    }
+
+    /* Surrey's version of the band: the green of the Hills under the same gold line. */
+    .leaf-band {
+        position: relative;
+        color: #fff;
+        background-color: #0f2a21;
+        background-image:
+            radial-gradient(
+                80% 110% at 85% 0%,
+                rgb(201 169 110 / 0.18) 0%,
+                transparent 55%
+            ),
+            radial-gradient(
+                90% 120% at 10% 10%,
+                rgb(52 102 82 / 0.55) 0%,
+                transparent 60%
+            ),
+            linear-gradient(165deg, #1f4a3c 0%, #163a2f 45%, #0c211a 100%);
+    }
+    .leaf-band::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 1px;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            #c9a96e 12%,
+            #dcc28f 50%,
+            #c9a96e 88%,
+            transparent
+        );
+    }
+
+    .gold-rule {
+        height: 1px;
+        border: 0;
+        background: linear-gradient(90deg, #c9a96e, rgb(201 169 110 / 0.15));
+    }
+
+    /* Long text written by people: short lines, room to breathe, never justified. */
+    .readable {
+        max-width: 68ch;
+        text-align: left;
+    }
+    .readable > * + * {
+        margin-top: 1em;
+    }
+
+    .skip-link {
+        @apply sr-only z-[100] rounded-lg bg-tyrian-800 px-4 py-3 font-medium text-white;
+    }
+    .skip-link:focus {
+        @apply not-sr-only fixed top-3 left-3;
+    }
+
+    .tabular {
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+/* Leaflet maps follow the page colours. */
+.leaflet-container {
+    font: inherit;
+    background: var(--muted);
+    border-radius: inherit;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+    background: var(--popover);
+    color: var(--popover-foreground);
+}
+.leaflet-container a.leaflet-popup-close-button {
+    color: var(--muted-foreground);
+}
+.leaflet-control-attribution {
+    font-size: 0.7rem;
+}
+
+/* OpenStreetMap only has light tiles, so darken them for dark mode. */
+.dark .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.92);
+}
+
+/* FullCalendar in the house colours. It reads these variables for both light and dark. */
+.calendar-shell {
+    --fc-border-color: var(--border);
+    --fc-page-bg-color: var(--card);
+    --fc-neutral-bg-color: var(--muted);
+    --fc-today-bg-color: color-mix(in oklab, var(--chart-1) 9%, transparent);
+    --fc-button-bg-color: var(--card);
+    --fc-button-border-color: var(--border);
+    --fc-button-text-color: var(--foreground);
+    --fc-button-hover-bg-color: var(--muted);
+    --fc-button-hover-border-color: var(--border);
+    --fc-button-active-bg-color: var(--primary);
+    --fc-button-active-border-color: var(--primary);
+    --fc-list-event-hover-bg-color: var(--muted);
+    --fc-event-border-color: transparent;
+    --fc-event-text-color: #fff;
+}
+.calendar-shell .fc .fc-button {
+    min-height: 2.75rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+}
+.calendar-shell .fc .fc-button-primary:not(:disabled).fc-button-active,
+.calendar-shell .fc .fc-button-primary:not(:disabled):active {
+    color: var(--primary-foreground);
+}
+.calendar-shell .fc .fc-button:focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent);
+}
+.calendar-shell .fc .fc-toolbar-title {
+    font-size: 1.35rem;
+    font-weight: 600;
+}
+.calendar-shell .fc a {
+    color: inherit;
+    text-decoration: none;
+}
+.calendar-shell .fc .fc-daygrid-event,
+.calendar-shell .fc .fc-timegrid-event {
+    border-radius: 4px;
+    padding: 1px 4px;
+}
+.calendar-shell .fc .fc-list-day-cushion {
+    background: var(--muted);
+}
+.calendar-shell .fc-theme-standard .fc-list {
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+/* Each kind of event: a pale tint with a solid stripe, so the text stays dark and readable. */
+.calendar-shell .kind-booking {
+    --kind: var(--chart-1);
+}
+.calendar-shell .kind-viewing {
+    --kind: var(--chart-3);
+}
+.calendar-shell .kind-repair {
+    --kind: var(--chart-2);
+}
+.calendar-shell .kind-certificate {
+    --kind: var(--chart-5);
+}
+.calendar-shell .kind-moving {
+    --kind: var(--chart-4);
+}
+.calendar-shell .kind-task {
+    --kind: var(--muted-foreground);
+}
+.calendar-shell .fc .fc-event[class*='kind-'] {
+    background: color-mix(in oklab, var(--kind) 16%, var(--card));
+    border: 0;
+    border-left: 3px solid var(--kind);
+}
+.calendar-shell .fc .fc-event[class*='kind-'] .fc-event-main,
+.calendar-shell .fc .fc-event[class*='kind-'] .fc-event-time,
+.calendar-shell .fc .fc-event[class*='kind-'] .fc-event-title {
+    color: var(--foreground);
+}
+.calendar-shell .fc .fc-list-event[class*='kind-'] {
+    background: transparent;
+    border-left: 0;
+}
+.calendar-shell .fc .fc-list-event-dot {
+    border-color: var(--kind);
+}
+.kind-swatch {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 2px;
+    background: var(--kind);
+}
+.kind-swatch.kind-booking {
+    --kind: var(--chart-1);
+}
+.kind-swatch.kind-viewing {
+    --kind: var(--chart-3);
+}
+.kind-swatch.kind-repair {
+    --kind: var(--chart-2);
+}
+.kind-swatch.kind-certificate {
+    --kind: var(--chart-5);
+}
+.kind-swatch.kind-moving {
+    --kind: var(--chart-4);
+}
+.kind-swatch.kind-task {
+    --kind: var(--muted-foreground);
+}

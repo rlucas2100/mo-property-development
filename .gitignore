@@ -1,0 +1,77 @@
+# Secrets: never commit these. Keys and passwords live in .env only.
+.env
+.env.*
+!.env.example
+!.env.production.example
+/storage/*.key
+/auth.json
+
+# Installed packages (rebuilt with composer install and npm install)
+/vendor
+/node_modules
+
+# Built files (made by npm run build)
+/public/build
+/public/hot
+/public/fonts-manifest.dev.json
+/bootstrap/ssr
+
+# Route helpers that Wayfinder writes on every build
+/resources/js/actions
+/resources/js/routes
+/resources/js/wayfinder
+
+# Uploads stay on the server. Photos and tenant documents live in
+# storage/app/private, which has its own .gitignore.
+/public/storage
+/storage/pail
+
+# The DB-IP location file (about 130 MB, downloaded each month)
+*.mmdb
+*.mmdb.gz
+
+# Local databases, test results and tool caches
+*.sqlite
+*.sqlite-journal
+/.phpunit.cache
+.phpunit.result.cache
+/coverage
+.phpactor.json
+
+# The folder staged for uploading to the website, and archives
+/.deploy
+*.zip
+
+# Logs
+*.log
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+desktop.ini
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+Homestead.json
+Homestead.yaml
+
+# AI assistant files. CLAUDE.md stays out of git on purpose: it holds
+# private details about the client and his family.
+/.agents
+/.amp
+/.claude
+/.codex
+/.cursor
+/.factory
+/.grok
+/.junie
+/.kiro
+/.pi
+/.mcp.json
+/AGENTS.md
+/CLAUDE.md
+/boost.json
+/opencode.json
+/opencode.jsonc
