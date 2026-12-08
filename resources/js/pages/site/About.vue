@@ -15,8 +15,8 @@ const phoneUrl = computed(() => telUrl(site.value?.phone));
 <template>
     <ContentPage
         title="About us"
-        intro="We're a small family business. We let rooms and homes in Clapham Junction, and a cottage in the Surrey Hills, and we look after every one of them ourselves."
-        read-text="About us. We're a small family business. We let rooms and homes in Clapham Junction, and a cottage in the Surrey Hills, and we look after every one of them ourselves."
+        intro="We're a small family business. We let rooms and homes across London, from Hammersmith to London Bridge, and a cottage in the Surrey Hills, and we look after every one of them ourselves."
+        read-text="About us. We're a small family business. We let rooms and homes across London, from Hammersmith to London Bridge, and a cottage in the Surrey Hills, and we look after every one of them ourselves."
     >
         <div class="aspect-[16/7] overflow-hidden rounded-2xl">
             <PlaceholderArt kind="semi" />

@@ -1,9 +1,10 @@
 # MoLiving
 
 A property website and an all-in-one admin for a family landlord business:
-rooms and flats in Clapham Junction, a house nearby, and a cottage in the
-Surrey Hills for short stays. It is made to be easy to read and use, including
-for people with dyslexia.
+rooms, flats and houses across London, from Clapham Junction and the commons
+to Hammersmith and the river at London Bridge, and a cottage in the Surrey
+Hills for short stays. It is made to be easy to read and use, including for
+people with dyslexia.
 
 Live address, once uploaded: https://www.ryanlucas.co.uk/mohit
 

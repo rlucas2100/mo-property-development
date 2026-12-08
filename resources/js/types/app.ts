@@ -73,7 +73,13 @@ export type Image = {
     caption: string | null;
 };
 
-export type ArtKind = 'block' | 'semi' | 'cottage' | 'terrace';
+export type ArtKind =
+    | 'block'
+    | 'mansion'
+    | 'riverside'
+    | 'semi'
+    | 'cottage'
+    | 'terrace';
 
 export type Availability = {
     state: 'available' | 'soon' | 'let' | 'stay';

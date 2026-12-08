@@ -13,7 +13,9 @@ use App\Models\Viewing;
 use App\Services\Analytics\Aggregator;
 use App\Services\Analytics\DeviceInfo;
 use App\Services\Analytics\Period;
+use App\Services\Analytics\Reports\FinanceReport;
 use App\Services\Analytics\Traffic;
+use App\Services\RentLedger;
 use App\Services\Tenancies;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
@@ -421,6 +423,27 @@ it('builds the dashboard and both downloads from the sample data, for every date
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
     expect(substr((string) $pdf->getContent(), 0, 5))->toBe('%PDF-');
+});
+
+it('counts a home as empty only from the day it was added', function () {
+    $occupancy = fn () => collect((new FinanceReport(Period::preset('year'), null, false, app(RentLedger::class)))->build()['occupancy']['units'])->keyBy('name');
+
+    // Every starter home was added today, so none of them was empty for the year before.
+    expect($occupancy()->max('emptyDays'))->toBe(1);
+
+    // A home added 40 days ago counts from then...
+    Property::query()->where('slug', 'hill-house')->firstOrFail()->forceFill(['created_at' => today()->subDays(40)])->save();
+    // ...and a room let since before it was added here counts from the start of that tenancy.
+    $room = $this->home->rooms()->firstOrFail();
+    $tenant = Tenant::query()->create(['first_name' => 'Sam', 'last_name' => 'Taylor', 'email' => 'sam@example.com']);
+    app(Tenancies::class)->start([
+        'tenant_id' => $tenant->id, 'property_id' => $this->home->id, 'room_id' => $room->id,
+        'starts_on' => today()->subDays(200)->toDateString(), 'rent_amount' => 85000, 'rent_frequency' => 'monthly', 'rent_due_day' => 1,
+    ]);
+
+    $units = $occupancy();
+    expect($units['Hill House'])->toMatchArray(['occupiedDays' => 0, 'emptyDays' => 41])
+        ->and($units[$this->home->name.', '.$room->name])->toMatchArray(['occupiedDays' => 201, 'emptyDays' => 0]);
 });
 
 it('removes the sample statistics along with the rest of the sample data', function () {

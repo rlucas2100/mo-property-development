@@ -134,6 +134,29 @@ it('opens every public page', function () {
     $this->get(route('admin.dashboard'))->assertRedirect(route('login'));
 });
 
+it('opens the page of every home, room and area', function () {
+    $homes = Property::query()->published()->with('rooms')->get();
+    expect($homes->pluck('slug')->all())->toContain('lavender-house', 'commons-house', 'riverside-flat', 'brook-green-flat', 'ravenscourt-flat');
+
+    foreach ($homes as $home) {
+        $this->get(route('properties.show', $home))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('site/HomeDetail', false)->where('home.slug', $home->slug));
+
+        foreach ($home->rooms as $room) {
+            $this->get(route('rooms.show', [$home, $room]))
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page->component('site/RoomDetail', false));
+        }
+    }
+
+    foreach (Area::query()->get() as $area) {
+        $this->get(route('areas.show', $area))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('site/Area', false));
+    }
+});
+
 it('keeps people without permission out', function () {
     $viewer = User::factory()->create();
     $viewer->assignRole('viewer');

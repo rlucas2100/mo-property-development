@@ -33,7 +33,7 @@ class PageController extends Controller
 
     public function about(): Response
     {
-        return Inertia::render('site/About')->withViewData('seo', Seo::make('About us', 'A family business letting rooms and homes in Clapham Junction and Surrey, looked after directly by the family who own them.'));
+        return Inertia::render('site/About')->withViewData('seo', Seo::make('About us', 'A family business letting rooms and homes in London and Surrey, looked after directly by the family who own them.'));
     }
 
     public function privacy(): Response

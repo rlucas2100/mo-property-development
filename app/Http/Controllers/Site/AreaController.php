@@ -17,8 +17,8 @@ class AreaController extends Controller
         'london' => [
             'name' => 'London',
             'heading' => 'Homes in London',
-            'tagline' => 'Clapham Junction and Battersea: trains every few minutes, parks, the river and royal London close by.',
-            'intro' => 'Our London homes are in and around Clapham Junction, in Battersea, south-west London. It is one of the best-connected corners of the city. Victoria and Waterloo are under 10 minutes away by train, Battersea Park and the river are a walk away, and Buckingham Palace is about three miles up the road.',
+            'tagline' => 'From Clapham Junction and the commons to Hammersmith and the river at London Bridge.',
+            'intro' => "Most of our London homes are in and around Clapham Junction, in Battersea, south-west London: shared flats and houses near the station, and family houses up the hill towards Wandsworth Common and Clapham Common. Victoria and Waterloo are under 10 minutes away by train, and Buckingham Palace is about three miles up the road.\n\nWe also have two flats in Hammersmith, in west London, near the river and the Piccadilly line to Heathrow, and a flat on the Thames at London Bridge, with views along the river to Tower Bridge.",
             'hero' => 'battersea',
         ],
         'surrey' => [

@@ -35,7 +35,7 @@ final class Seo
             'url' => route('home'),
             'telephone' => setting('contact_phone') ?: null,
             'email' => setting('contact_email') ?: null,
-            'areaServed' => ['Clapham Junction', 'Battersea', 'London', 'Surrey'],
+            'areaServed' => ['Clapham Junction', 'Battersea', 'Wandsworth', 'Hammersmith', 'London Bridge', 'Southwark', 'London', 'Surrey'],
         ]);
     }
 

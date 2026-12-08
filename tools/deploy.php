@@ -289,6 +289,8 @@ if (! is_array($before)) {
         $lines[] = '-mkdir '.$folder;
     }
 
+    // Database updates go up last: the next visit runs them, and they may use the new code.
+    usort($changed, fn (string $a, string $b) => str_starts_with($a, APP_FOLDER.'/database/migrations/') <=> str_starts_with($b, APP_FOLDER.'/database/migrations/'));
     foreach ($changed as $path) {
         $lines[] = 'put '.$path.' '.dirname($path).'/';
     }

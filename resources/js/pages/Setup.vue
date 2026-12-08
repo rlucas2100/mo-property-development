@@ -93,7 +93,7 @@ function submit(): void {
             <FormCheck
                 v-model="form.content"
                 label="Add the homes and areas"
-                hint="The four homes, their rooms, and the guides to Clapham Junction and the Surrey Hills. You can change everything later."
+                hint="The homes in London and Surrey, their rooms, and a guide to each area. You can change everything later."
             />
             <FormCheck
                 v-model="form.sample"

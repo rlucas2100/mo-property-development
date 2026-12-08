@@ -46,6 +46,8 @@ final class Catalog
 
     public const PLACEHOLDER_ART = [
         'block' => 'Flats in a block',
+        'mansion' => 'Mansion block',
+        'riverside' => 'Flats by the river',
         'semi' => 'Semi-detached house',
         'cottage' => 'Country cottage',
         'terrace' => 'Terraced house',

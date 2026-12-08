@@ -39,7 +39,7 @@ const regions = computed(() => [
         key: 'london',
         name: 'London',
         url: london.url(),
-        line: 'Clapham Junction and Battersea. Trains to Victoria and Waterloo in under 10 minutes, with Battersea Park and the river close by.',
+        line: 'Clapham Junction and the commons, Hammersmith in the west, and a flat on the river at London Bridge.',
         homes: props.areas
             .filter((area) => area.region === 'london')
             .reduce((sum, area) => sum + area.homes, 0),
@@ -88,11 +88,11 @@ const reasons = [
                     class="mt-6 max-w-2xl text-lg leading-relaxed text-tyrian-100 sm:text-xl"
                 >
                     <template v-if="roomsFrom"
-                        >Rooms in Clapham Junction from {{ roomsFrom }} a month,
-                        plus bills.
+                        >Rooms in Clapham Junction and Hammersmith from
+                        {{ roomsFrom }} a month, plus bills.
                     </template>
-                    A family house nearby, and a cottage in the Surrey Hills for
-                    short stays.
+                    Whole flats and family houses across London, and a cottage
+                    in the Surrey Hills for short stays.
                 </p>
                 <div class="mt-9 flex flex-wrap gap-3">
                     <Button
@@ -145,8 +145,8 @@ const reasons = [
                     Rooms free now
                 </h2>
                 <p class="mt-2 max-w-xl text-muted-foreground">
-                    Furnished double rooms in shared flats, with a few friendly
-                    housemates.
+                    Furnished double rooms in shared flats and houses, with a
+                    few friendly housemates.
                 </p>
             </div>
         </div>

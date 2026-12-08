@@ -8,10 +8,11 @@ use App\Models\Room;
 use Illuminate\Database\Seeder;
 
 /**
- * The public content: the two area guides with their map points, and the four
- * homes with their rooms. Written before Mohit's own photos, facts and prices
+ * The public content: the area guides with their map points, and the homes
+ * with their rooms. Written before Mohit's own photos, facts and prices
  * arrived, so each home carries a private note to check it. Adds only what is
- * missing (matched by slug), so it never overwrites edits made in the admin.
+ * missing (matched by slug), so it never overwrites edits made in the admin,
+ * and never brings back a home deleted there.
  *
  * Map points for places are approximate; edit them in the admin if needed.
  */
@@ -19,8 +20,22 @@ class ContentSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->add(array_keys($this->homes()));
+    }
+
+    /**
+     * Add these homes, and the area guides they belong to, where missing. Sites
+     * set up before a home was written get it through a database update.
+     *
+     * @param  list<string>  $slugs
+     */
+    public function add(array $slugs): void
+    {
+        $homes = array_intersect_key($this->homes(), array_flip($slugs));
+        $needed = array_flip(array_column($homes, 'area'));
+
         $areas = [];
-        foreach ($this->areas() as $slug => $data) {
+        foreach (array_intersect_key($this->areas(), $needed) as $slug => $data) {
             $places = $data['places'];
             unset($data['places']);
 
@@ -33,22 +48,24 @@ class ContentSeeder extends Seeder
             $areas[$slug] = $area;
         }
 
-        foreach ($this->homes() as $slug => $data) {
+        foreach ($homes as $slug => $data) {
+            if (Property::withTrashed()->where('slug', $slug)->exists()) {
+                continue;
+            }
+
             $rooms = $data['rooms'] ?? [];
             unset($data['rooms']);
             $data['area_id'] = $areas[$data['area']]->id;
             unset($data['area']);
 
-            $property = Property::query()->firstOrCreate(['slug' => $slug], $data + [
+            $property = Property::query()->create(['slug' => $slug] + $data + [
                 'status' => 'published',
                 'private_notes' => 'Starter details, written before Mohit\'s own photos and facts arrived. Check the description, rooms, prices and map point, then add photos.',
             ]);
 
-            if ($property->wasRecentlyCreated) {
-                foreach ($rooms as $i => $room) {
-                    // A room follows its home on bills unless it says otherwise.
-                    Room::query()->create($room + ['property_id' => $property->id, 'sort_order' => $i + 1, 'bills_included' => $data['bills_included'] ?? false]);
-                }
+            foreach ($rooms as $i => $room) {
+                // A room follows its home on bills unless it says otherwise.
+                Room::query()->create($room + ['property_id' => $property->id, 'sort_order' => $i + 1, 'bills_included' => $data['bills_included'] ?? false]);
             }
         }
     }
@@ -151,6 +168,153 @@ class ContentSeeder extends Seeder
                     ['Dorking Halls', 'culture', 'Films, concerts and shows', 51.2337, -0.3262, false],
                     ['East Surrey Hospital', 'health', 'The nearest A&E, in Redhill', 51.2181, -0.1643, false],
                     ['Gatwick Airport', 'transport', 'About 25 minutes by car', 51.1537, -0.1821, false],
+                ],
+            ],
+            'between-the-commons' => [
+                'region' => 'london',
+                'name' => 'Wandsworth, between the commons',
+                'tagline' => 'Two big commons, Northcote Road in the middle, and trains to Victoria in about 12 minutes.',
+                'intro' => "Between Wandsworth Common and Clapham Common is a quiet grid of Victorian streets, in Wandsworth, south-west London. Local people call it \"between the commons\". You are never more than about 10 minutes' walk from open grass, and Northcote Road's shops and cafés run down the middle.",
+                'sections' => [
+                    ['heading' => 'Two commons on the doorstep', 'body' => "Wandsworth Common has ponds, woodland, sports pitches and tennis courts, with plenty of quiet corners. Clapham Common is bigger and busier: about 220 acres of open grass, with ponds, a paddling pool, tennis courts and a Victorian bandstand, one of the largest in London.\n\nBoth are good for running, picnics, football and walking the dog, and both are within about 10 minutes' walk."],
+                    ['heading' => 'Northcote Road and Bellevue Road', 'body' => 'Northcote Road runs down the middle of the area, with independent shops, delis, cafés, restaurants and a street market. On the far side of Wandsworth Common, Bellevue Road has a row of restaurants, pubs and shops looking out over the grass.'],
+                    ['heading' => 'Getting about', 'body' => "Wandsworth Common station has Southern trains to London Victoria in about 12 minutes, and to Clapham Junction in 3. Clapham South station, on the Northern line, is on the edge of Clapham Common, with trains to the West End and the City.\n\nClapham Junction, one of the best-connected stations in London, is about 20 minutes' walk or a short bus ride. Buses run along Battersea Rise and Northcote Road."],
+                    ['heading' => 'Family life', 'body' => "The area is so popular with young families that it has a nickname: \"Nappy Valley\". There are well-regarded primary and secondary schools nearby, playgrounds on both commons, and cafés with plenty of room for buggies.\n\nSchool places depend on where you live, so check the council's admissions pages and the latest Ofsted reports before you choose."],
+                    ['heading' => 'A bit of history', 'body' => "In the 1790s, a group of neighbours on Clapham Common, later called the Clapham Sect, worshipped at Holy Trinity Church and campaigned to end the slave trade. The church still stands on the north side of the common.\n\nDeep under the common at Clapham South is a tunnel shelter built in the Second World War. London Transport Museum runs guided tours of it on some dates."],
+                    ['heading' => 'Everyday life', 'body' => "The area is looked after by Wandsworth Council, whose council tax has long been one of the lowest in the country. There are supermarkets on Northcote Road and at Clapham Junction, and GP surgeries and pharmacies nearby. The nearest A&E is at St George's Hospital in Tooting."],
+                ],
+                'facts' => [
+                    ['label' => 'Postcode', 'value' => 'SW11 and SW12'],
+                    ['label' => 'Council', 'value' => 'Wandsworth'],
+                    ['label' => 'To Victoria', 'value' => 'About 12 minutes by train'],
+                    ['label' => 'Nearest Tube', 'value' => 'Clapham South (Northern line)'],
+                    ['label' => 'Green space', 'value' => 'Wandsworth Common and Clapham Common'],
+                ],
+                'transport' => [
+                    ['name' => 'Wandsworth Common', 'detail' => 'Southern trains to London Victoria (about 12 minutes) and Clapham Junction'],
+                    ['name' => 'Clapham South', 'detail' => 'Northern line to the West End and the City'],
+                    ['name' => 'Clapham Junction', 'detail' => 'National Rail and the London Overground, about 20 minutes\' walk'],
+                    ['name' => 'Buses', 'detail' => 'Along Battersea Rise and Northcote Road'],
+                ],
+                'lat' => 51.4540,
+                'lng' => -0.1610,
+                'zoom' => 14,
+                'hero_image' => 'commons',
+                'sort_order' => 3,
+                'places' => [
+                    ['Wandsworth Common station', 'transport', 'Southern trains to Victoria in about 12 minutes', 51.4462, -0.1633, true],
+                    ['Clapham South station', 'transport', 'Northern line to the West End and the City', 51.4527, -0.1477, true],
+                    ['Clapham Junction station', 'transport', 'Trains all over London and the south-east, and the London Overground', 51.4643, -0.1705, false],
+                    ['Wandsworth Common', 'park', 'Ponds, woodland, sports pitches and quiet paths', 51.4515, -0.1700, true],
+                    ['Clapham Common', 'park', 'About 220 acres of open grass, with ponds and tennis courts', 51.4560, -0.1505, true],
+                    ['Clapham Common bandstand', 'landmark', 'One of the largest bandstands in London, from the 1890s', 51.4589, -0.1455, false],
+                    ['Northcote Road', 'shopping', 'Independent shops, delis, cafés and a street market', 51.4567, -0.1653, true],
+                    ['Bellevue Road', 'food', 'Restaurants, pubs and shops looking out over Wandsworth Common', 51.4458, -0.1662, false],
+                    ['Holy Trinity Church, Clapham', 'culture', 'Where the Clapham Sect campaigned to end the slave trade', 51.4617, -0.1417, false],
+                    ['Clapham South deep shelter', 'landmark', 'A wartime shelter deep under the common, with guided tours on some dates', 51.4530, -0.1474, false],
+                    ['Royal Victoria Patriotic Building', 'landmark', 'A grand Victorian Gothic building on the edge of Wandsworth Common', 51.4555, -0.1790, false],
+                    ['Tooting Bec Lido', 'sport', 'A huge open-air pool from 1906, about 10 minutes by bike', 51.4319, -0.1452, false],
+                    ['St George\'s Hospital', 'health', 'The nearest major A&E, in Tooting', 51.4269, -0.1749, false],
+                ],
+            ],
+            'hammersmith' => [
+                'region' => 'london',
+                'name' => 'Hammersmith',
+                'tagline' => 'Riverside pubs, green squares and the Piccadilly line straight to Heathrow and the West End.',
+                'intro' => 'Hammersmith is in west London, on a long bend of the River Thames. It has a busy town centre with theatres and a big shopping street, and a peaceful riverside of Georgian houses, gardens and old pubs. Trains reach the West End in about 20 minutes, and Heathrow Airport in about half an hour.',
+                'sections' => [
+                    ['heading' => 'The river', 'body' => "The Thames Path runs along the riverside, past Furnivall Gardens and the 18th-century houses of Upper Mall and Lower Mall. It is a lovely walk or run at any time of day, with rowing clubs, pubs and boats along the way.\n\nHammersmith Bridge, the green-and-gold suspension bridge from 1887, is open to people walking and cycling, but not to cars. Every spring, the Boat Race between Oxford and Cambridge passes underneath it."],
+                    ['heading' => 'Riverside pubs', 'body' => 'Some of London\'s best-loved riverside pubs are along the Malls. The Dove, on Upper Mall, has been a pub for centuries and has one of the smallest bar rooms in the country. Several more have tables right by the water, perfect for watching the rowers go by.'],
+                    ['heading' => 'Parks and green spaces', 'body' => "Ravenscourt Park has a lake, a walled garden, playgrounds, tennis courts and a café. Brook Green is a long, tree-lined green with tennis courts and a playground, surrounded by red-brick mansion blocks.\n\nAcross the bridge in Barnes, the London Wetland Centre is a big nature reserve run by the Wildfowl and Wetlands Trust."],
+                    ['heading' => 'Theatres and music', 'body' => 'The Lyric Hammersmith is a theatre with a beautiful Victorian auditorium, rebuilt inside a modern building. The Hammersmith Apollo puts on big-name concerts and comedy, and Riverside Studios, by the bridge, has cinema, theatre and a riverside bar.'],
+                    ['heading' => 'Getting about', 'body' => "Hammersmith has two Tube stations, a short walk apart. One has the District and Piccadilly lines, the other the Hammersmith & City and Circle lines. The Piccadilly line goes straight to Heathrow Airport in about half an hour, and to Covent Garden and King's Cross. Ravenscourt Park and Goldhawk Road stations are close by too.\n\nHammersmith bus station is one of the busiest in London, with routes all over west London, and the A4 leads to the M4 for Heathrow and the west."],
+                    ['heading' => 'Everyday life', 'body' => "King Street and the Kings Mall have supermarkets and everyday shops, and Westfield London, one of the biggest shopping centres in Europe, is a short ride away at Shepherd's Bush. The area is looked after by Hammersmith and Fulham Council. The nearest A&E is at Charing Cross Hospital, about 10 minutes' walk from the town centre."],
+                ],
+                'facts' => [
+                    ['label' => 'Postcode', 'value' => 'W6'],
+                    ['label' => 'Council', 'value' => 'Hammersmith and Fulham'],
+                    ['label' => 'To the West End', 'value' => 'About 20 minutes by Tube'],
+                    ['label' => 'To Heathrow Airport', 'value' => 'About 30 minutes on the Piccadilly line'],
+                    ['label' => 'Tube lines', 'value' => 'District, Piccadilly, Hammersmith & City and Circle'],
+                    ['label' => 'On the river', 'value' => 'The Thames Path and Hammersmith Bridge'],
+                ],
+                'transport' => [
+                    ['name' => 'Hammersmith (District and Piccadilly lines)', 'detail' => 'Piccadilly line to Heathrow, Covent Garden and King\'s Cross; District line to Richmond and Westminster'],
+                    ['name' => 'Hammersmith (Hammersmith & City and Circle lines)', 'detail' => 'To Paddington, King\'s Cross and the City'],
+                    ['name' => 'Ravenscourt Park', 'detail' => 'District line'],
+                    ['name' => 'Buses', 'detail' => 'Hammersmith bus station, with routes all over west London, including night buses'],
+                ],
+                'lat' => 51.4927,
+                'lng' => -0.2260,
+                'zoom' => 14,
+                'hero_image' => 'hammersmith',
+                'sort_order' => 4,
+                'places' => [
+                    ['Hammersmith station (District and Piccadilly lines)', 'transport', 'Straight to Heathrow, Covent Garden and King\'s Cross', 51.4925, -0.2239, true],
+                    ['Hammersmith station (Hammersmith & City and Circle lines)', 'transport', 'To Paddington, King\'s Cross and the City', 51.4936, -0.2251, false],
+                    ['Ravenscourt Park station', 'transport', 'District line', 51.4942, -0.2359, false],
+                    ['Hammersmith Bridge', 'landmark', 'The green-and-gold suspension bridge from 1887, open to people on foot and on bikes', 51.4883, -0.2302, true],
+                    ['Thames Path and Furnivall Gardens', 'park', 'Riverside walks past Georgian houses, rowing clubs and old pubs', 51.4909, -0.2336, true],
+                    ['Ravenscourt Park', 'park', 'A lake, a walled garden, playgrounds and a café', 51.4955, -0.2373, true],
+                    ['Brook Green', 'park', 'A long, tree-lined green with tennis courts and a playground', 51.4962, -0.2160, false],
+                    ['The Dove', 'food', 'A historic riverside pub with one of the smallest bar rooms in the country', 51.4906, -0.2353, false],
+                    ['Lyric Hammersmith', 'culture', 'A theatre with a beautiful Victorian auditorium', 51.4928, -0.2258, true],
+                    ['Hammersmith Apollo', 'culture', 'Big-name concerts and comedy', 51.4906, -0.2247, false],
+                    ['Riverside Studios', 'culture', 'Cinema, theatre and a riverside bar by the bridge', 51.4874, -0.2284, false],
+                    ['King Street', 'shopping', 'Supermarkets, everyday shops and the Kings Mall', 51.4931, -0.2290, false],
+                    ['Westfield London', 'shopping', 'One of the biggest shopping centres in Europe', 51.5072, -0.2213, false],
+                    ['London Wetland Centre', 'park', 'A big nature reserve across the bridge in Barnes', 51.4765, -0.2335, false],
+                    ['Charing Cross Hospital', 'health', 'The nearest A&E, about 10 minutes\' walk from the town centre', 51.4873, -0.2197, false],
+                ],
+            ],
+            'london-bridge' => [
+                'region' => 'london',
+                'name' => 'London Bridge and Borough',
+                'tagline' => 'On the river between London Bridge and Tower Bridge, with Borough Market, the Shard and the City on the doorstep.',
+                'intro' => "London Bridge is on the south bank of the River Thames, right in the heart of London. From the riverside you look across the water to the Tower of London and the towers of the City, with Tower Bridge just downstream. Borough Market, the Shard and Southwark Cathedral are a few minutes' walk away.",
+                'sections' => [
+                    ['heading' => 'Life by the river', 'body' => "The Thames Path runs along the riverside in both directions. Walk east past HMS Belfast, a Second World War warship you can go aboard, to Tower Bridge. Walk west past Southwark Cathedral and the Golden Hinde, a full-size copy of Sir Francis Drake's ship, to Shakespeare's Globe and Tate Modern.\n\nThe view changes all day long: boats and barges on the water, the City lit up at night, and Tower Bridge lifting to let tall ships through."],
+                    ['heading' => 'Borough Market', 'body' => "Borough Market, by London Bridge station, is one of London's oldest and best-known food markets, with fresh fruit and vegetables, bakeries, cheese, street food and places to eat. Bermondsey Street and Maltby Street, a short walk east, have more cafés, restaurants and weekend food stalls."],
+                    ['heading' => 'Landmarks on the doorstep', 'body' => 'The Shard, the tallest building in the UK, rises above London Bridge station, with viewing floors near the top. Tower Bridge has a high-level walkway with glass floors. Just across the river, the Tower of London keeps the Crown Jewels, and the Yeoman Warders, the Beefeaters, give tours.'],
+                    ['heading' => 'Getting about', 'body' => "London Bridge station has the Jubilee and Northern lines, and trains across the south-east, including Thameslink trains straight to Gatwick Airport, Brighton and St Pancras International for the Eurostar. Bank and the City are one stop away on the Northern line, or a 10-minute walk across the bridge. Canary Wharf is a few stops east on the Jubilee line, and Westminster a few stops west.\n\nUber Boat by Thames Clippers stops at London Bridge City Pier, by HMS Belfast, with boats along the river to Westminster, Canary Wharf and Greenwich."],
+                    ['heading' => 'Everyday life', 'body' => "There are supermarkets, gyms and everyday shops around London Bridge station and along Tooley Street. The area is looked after by Southwark Council. Guy's Hospital is next to the station, and the nearest A&E is at St Thomas' Hospital, by Westminster Bridge."],
+                ],
+                'facts' => [
+                    ['label' => 'Postcode', 'value' => 'SE1'],
+                    ['label' => 'Council', 'value' => 'Southwark'],
+                    ['label' => 'To the City', 'value' => '10 minutes\' walk across London Bridge'],
+                    ['label' => 'To Gatwick Airport', 'value' => 'About 30 minutes on Thameslink'],
+                    ['label' => 'Tallest neighbour', 'value' => 'The Shard, 310 metres'],
+                    ['label' => 'On the river', 'value' => 'Tower Bridge, HMS Belfast and the Thames Path'],
+                ],
+                'transport' => [
+                    ['name' => 'London Bridge', 'detail' => 'Jubilee and Northern lines, and Thameslink, Southern and Southeastern trains'],
+                    ['name' => 'Borough', 'detail' => 'Northern line'],
+                    ['name' => 'London Bridge City Pier', 'detail' => 'Uber Boat by Thames Clippers to Westminster, Canary Wharf and Greenwich'],
+                    ['name' => 'Buses', 'detail' => 'Routes across London Bridge and Tower Bridge, including night buses'],
+                ],
+                'lat' => 51.5052,
+                'lng' => -0.0850,
+                'zoom' => 15,
+                'hero_image' => 'thames',
+                'sort_order' => 5,
+                'places' => [
+                    ['London Bridge station', 'transport', 'Jubilee and Northern lines, and trains to Gatwick, Brighton and St Pancras', 51.5050, -0.0860, true],
+                    ['Borough station', 'transport', 'Northern line', 51.5011, -0.0938, false],
+                    ['London Bridge City Pier', 'transport', 'Uber Boat by Thames Clippers along the river', 51.5067, -0.0838, false],
+                    ['Tower Bridge', 'landmark', 'Glass-floored walkways high above the river', 51.5055, -0.0754, true],
+                    ['HMS Belfast', 'landmark', 'A Second World War warship you can explore', 51.5066, -0.0813, true],
+                    ['The Shard', 'landmark', 'The tallest building in the UK, with viewing floors near the top', 51.5045, -0.0865, true],
+                    ['Tower of London', 'landmark', 'Home of the Crown Jewels, just across the river', 51.5081, -0.0759, true],
+                    ['Borough Market', 'food', 'One of London\'s oldest and best-known food markets', 51.5055, -0.0910, true],
+                    ['Hay\'s Galleria', 'food', 'Restaurants and cafés under a glass roof by the river', 51.5060, -0.0843, false],
+                    ['Southwark Cathedral', 'culture', 'A medieval cathedral beside London Bridge', 51.5061, -0.0896, false],
+                    ['Potters Fields Park', 'park', 'A riverside lawn beside Tower Bridge', 51.5046, -0.0786, false],
+                    ['Shakespeare\'s Globe', 'culture', 'Plays in a copy of Shakespeare\'s open-air theatre', 51.5081, -0.0972, false],
+                    ['Tate Modern', 'culture', 'Modern art in the old Bankside power station, free to visit', 51.5076, -0.0994, false],
+                    ['Bermondsey Street', 'food', 'Cafés, restaurants and galleries', 51.4993, -0.0813, false],
+                    ['Maltby Street Market', 'food', 'Street food under the railway arches at weekends', 51.4994, -0.0770, false],
+                    ['St Thomas\' Hospital', 'health', 'The nearest A&E, by Westminster Bridge', 51.4980, -0.1186, false],
                 ],
             ],
         ];
@@ -296,7 +460,182 @@ class ContentSeeder extends Seeder
                 'house_rules' => ['Check in from 3pm, check out by 11am', 'No parties or events', 'No smoking', 'Dogs welcome by arrangement'],
                 'placeholder_art' => 'cottage',
                 'is_featured' => true,
+                'sort_order' => 20,             // after the London homes
+            ],
+            'lavender-house' => [
+                'area' => 'clapham-junction',
+                'name' => 'Lavender House',
+                'headline' => 'Two double rooms in a small semi-detached house with a garden, near Clapham Junction',
+                'summary' => 'A two-bedroom semi-detached house, let room by room. Shared kitchen, living room, bathroom and garden.',
+                'description' => "A small semi-detached house on a quiet street off Lavender Hill, about 10 minutes' walk from Clapham Junction station. Each double room is let on its own, so you share the house with one other person: the kitchen, the living room, the bathroom and the garden.\n\nBoth rooms come furnished with a double bed, wardrobe, desk and chair. Bills are not included in the rent.\n\nThe house is looked after directly by the family who own it, not an agency. Repairs can be reported online at any time, day or night.",
+                'property_type' => 'house',
+                'building' => 'Semi-detached house',
+                'let_type' => 'rooms',
+                'bedrooms' => 2,
+                'bathrooms' => 1,
+                'receptions' => 1,
+                'outdoor_space' => 'Garden',
+                'furnished' => 'furnished',
+                'bills_included' => false,
+                'council' => 'Wandsworth',
+                'council_tax_band' => 'D',
+                'epc_rating' => 'D',
+                'has_gas' => true,
+                'availability' => 'available',
+                'town' => 'London',
+                'postcode' => 'SW11',
+                'location_label' => "Off Lavender Hill, about 10 minutes' walk from Clapham Junction station",
+                'public_lat' => 51.4612,
+                'public_lng' => -0.1628,
+                'features' => ['Two furnished double rooms', 'Garden', 'Living room', 'Gas central heating', 'Washing machine', 'Shops on Lavender Hill'],
+                'house_rules' => ['No smoking inside', 'Quiet after 11pm on weeknights', 'Let your housemate know if a guest is staying over', 'Keep the kitchen, bathroom and garden tidy'],
+                'placeholder_art' => 'semi',
+                'is_featured' => false,
                 'sort_order' => 4,
+                'rooms' => [
+                    ['slug' => 'room-1', 'name' => 'Room 1', 'room_type' => 'double', 'size_sqm' => 13, 'floor' => 'First floor', 'description' => 'A bright double room at the front of the house, with a large window, a double bed, wardrobe and desk.', 'features' => ['Double bed', 'Large window', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 100000, 'availability' => 'available'],
+                    ['slug' => 'room-2', 'name' => 'Room 2', 'room_type' => 'double', 'size_sqm' => 12, 'floor' => 'First floor', 'description' => 'A quiet double room at the back, looking over the garden.', 'features' => ['Double bed', 'Garden view', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 100000, 'availability' => 'available'],
+                ],
+            ],
+            'commons-house' => [
+                'area' => 'between-the-commons',
+                'name' => 'Commons House',
+                'headline' => 'A three-bedroom semi-detached family house between Wandsworth Common and Clapham Common',
+                'summary' => 'A three-bedroom semi-detached house with two bathrooms and a private garden, a short walk from both commons. Let as a whole home.',
+                'description' => "A Victorian semi-detached family house on a quiet, tree-lined street between Wandsworth Common and Clapham Common. Downstairs there is a living room at the front, and a kitchen and dining room at the back opening onto a private garden. Upstairs there are three bedrooms, a family bathroom and a shower room.\n\nBoth commons are about 10 minutes' walk away, with Northcote Road's shops and cafés in between. Wandsworth Common station has trains to Victoria in about 12 minutes, and Clapham South is on the Northern line.\n\nIt is let as a whole home, unfurnished. Bills are not included in the rent.",
+                'property_type' => 'house',
+                'building' => 'Semi-detached house',
+                'let_type' => 'whole',
+                'bedrooms' => 3,
+                'bathrooms' => 2,
+                'receptions' => 2,
+                'outdoor_space' => 'Private garden',
+                'furnished' => 'unfurnished',
+                'bills_included' => false,
+                'council' => 'Wandsworth',
+                'council_tax_band' => 'F',
+                'epc_rating' => 'D',
+                'has_gas' => true,
+                'rent_pcm' => 450000,
+                'availability' => 'coming_soon',
+                'available_from' => now()->addMonths(2)->startOfMonth()->toDateString(),
+                'town' => 'London',
+                'postcode' => 'SW11',
+                'location_label' => 'Between Wandsworth Common and Clapham Common',
+                'public_lat' => 51.4525,
+                'public_lng' => -0.1615,
+                'features' => ['Three bedrooms', 'Two bathrooms', 'Private garden', 'Kitchen and dining room', 'Gas central heating', 'About 10 minutes to both commons'],
+                'house_rules' => ['No smoking inside', 'Pets considered: please ask'],
+                'placeholder_art' => 'semi',
+                'is_featured' => true,
+                'sort_order' => 5,
+            ],
+            'riverside-flat' => [
+                'area' => 'london-bridge',
+                'name' => 'Riverside Flat',
+                'headline' => 'A two-bedroom flat on the Thames at London Bridge, with views along the river to Tower Bridge',
+                'summary' => 'A bright two-bedroom, two-bathroom flat in a riverside building, with a balcony over the Thames. Let as a whole home.',
+                'description' => "A bright, modern flat on the sixth floor of a riverside building, a few minutes' walk from London Bridge station. Floor-to-ceiling windows and a balcony look out over the River Thames: along the water to Tower Bridge, and across to the Tower of London and the City.\n\nThe open-plan living room and kitchen faces the river. There are two double bedrooms, the main one with its own shower room, and a bathroom. The building has a lift and a concierge.\n\nThe flat is let as a whole home and comes furnished. Bills are not included in the rent.",
+                'property_type' => 'flat',
+                'building' => 'Riverside building with a concierge',
+                'let_type' => 'whole',
+                'bedrooms' => 2,
+                'bathrooms' => 2,
+                'receptions' => 1,
+                'floor_area_sqm' => 80,
+                'floor_level' => 'Sixth floor',
+                'has_lift' => true,
+                'outdoor_space' => 'Balcony over the river',
+                'furnished' => 'furnished',
+                'bills_included' => false,
+                'council' => 'Southwark',
+                'council_tax_band' => 'F',
+                'epc_rating' => 'B',
+                'has_gas' => false,
+                'rent_pcm' => 395000,
+                'availability' => 'available',
+                'available_from' => now()->addMonth()->startOfMonth()->toDateString(),
+                'town' => 'London',
+                'postcode' => 'SE1',
+                'location_label' => "By the river, a few minutes' walk from London Bridge station",
+                'public_lat' => 51.5062,
+                'public_lng' => -0.0822,
+                'features' => ['Views of the river and Tower Bridge', 'Balcony over the Thames', 'Two bathrooms', 'Lift and concierge', 'Floor-to-ceiling windows', 'Fully furnished', 'Five minutes to London Bridge station'],
+                'house_rules' => ['No smoking inside or on the balcony', 'No pets (the building\'s rules)', 'Bikes in the bike store, not in the flat'],
+                'placeholder_art' => 'riverside',
+                'is_featured' => true,
+                'sort_order' => 6,
+            ],
+            'brook-green-flat' => [
+                'area' => 'hammersmith',
+                'name' => 'Brook Green Flat',
+                'headline' => 'A two-bedroom flat in a red-brick mansion block, by Brook Green in Hammersmith',
+                'summary' => 'A spacious two-bedroom flat in an Edwardian mansion block, with high ceilings and big bay windows. Let as a whole home.',
+                'description' => "A spacious two-bedroom flat on the second floor of a handsome red-brick mansion block, looking out over the trees of Brook Green. It has high ceilings, big bay windows, a living room, a separate kitchen, two double bedrooms and a bathroom.\n\nHammersmith station, on the Piccadilly and District lines, is about 10 minutes' walk, and the river a little further. The flat is let as a whole home, part furnished. Bills are not included in the rent.\n\nIt is let at the moment. Register your interest and we will tell you when it next becomes available.",
+                'property_type' => 'flat',
+                'building' => 'Edwardian mansion block',
+                'let_type' => 'whole',
+                'bedrooms' => 2,
+                'bathrooms' => 1,
+                'receptions' => 1,
+                'floor_level' => 'Second floor',
+                'has_lift' => false,
+                'outdoor_space' => 'Communal garden',
+                'furnished' => 'part',
+                'bills_included' => false,
+                'council' => 'Hammersmith and Fulham',
+                'council_tax_band' => 'E',
+                'epc_rating' => 'D',
+                'has_gas' => true,
+                'rent_pcm' => 285000,
+                'availability' => 'let',
+                'town' => 'London',
+                'postcode' => 'W6',
+                'location_label' => "By Brook Green, about 10 minutes' walk from Hammersmith station",
+                'public_lat' => 51.4958,
+                'public_lng' => -0.2172,
+                'features' => ['High ceilings and bay windows', 'Two double bedrooms', 'Separate kitchen', 'Communal garden', 'Gas central heating', 'Overlooks Brook Green'],
+                'house_rules' => ['No smoking inside', 'Pets considered: please ask', 'Quiet after 11pm (a shared building)'],
+                'placeholder_art' => 'mansion',
+                'is_featured' => false,
+                'sort_order' => 7,
+            ],
+            'ravenscourt-flat' => [
+                'area' => 'hammersmith',
+                'name' => 'Ravenscourt Flat',
+                'headline' => 'Two double rooms in a modern flat with a lift, between Ravenscourt Park and the river',
+                'summary' => 'A two-bedroom flat in a purpose-built block, let room by room. Shared kitchen, living room and bathroom.',
+                'description' => "A light, modern two-bedroom flat on the fourth floor of a purpose-built block with a lift, between Ravenscourt Park and the river in Hammersmith. Each double room is let on its own, so you share the kitchen, living room and bathroom with one other person.\n\nBoth rooms come furnished with a double bed, wardrobe, desk and chair. Bills are not included in the rent.\n\nRavenscourt Park station, on the District line, is about 5 minutes' walk, and the Thames Path about the same.",
+                'property_type' => 'flat',
+                'building' => 'Purpose-built block',
+                'let_type' => 'rooms',
+                'bedrooms' => 2,
+                'bathrooms' => 1,
+                'receptions' => 1,
+                'floor_level' => 'Fourth floor',
+                'has_lift' => true,
+                'outdoor_space' => 'Balcony',
+                'furnished' => 'furnished',
+                'bills_included' => false,
+                'council' => 'Hammersmith and Fulham',
+                'council_tax_band' => 'C',
+                'epc_rating' => 'C',
+                'has_gas' => true,
+                'availability' => 'available',
+                'town' => 'London',
+                'postcode' => 'W6',
+                'location_label' => 'Between Ravenscourt Park and the river',
+                'public_lat' => 51.4928,
+                'public_lng' => -0.2345,
+                'features' => ['Furnished double rooms', 'Lift', 'Balcony', 'Living room', 'Gas central heating', 'Washing machine', 'Five minutes to the river'],
+                'house_rules' => ['No smoking inside or on the balcony', 'Quiet after 11pm on weeknights', 'Let your housemate know if a guest is staying over', 'Keep the kitchen and bathroom tidy'],
+                'placeholder_art' => 'block',
+                'is_featured' => false,
+                'sort_order' => 8,
+                'rooms' => [
+                    ['slug' => 'room-1', 'name' => 'Room 1', 'room_type' => 'double', 'size_sqm' => 12, 'floor' => 'Fourth floor', 'description' => 'The larger double room, with a double bed, wardrobe, desk and a door onto the balcony.', 'features' => ['Double bed', 'Door onto the balcony', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 102500, 'availability' => 'available'],
+                    ['slug' => 'room-2', 'name' => 'Room 2', 'room_type' => 'double', 'size_sqm' => 10, 'floor' => 'Fourth floor', 'description' => 'A comfortable double room on the quiet side of the block.', 'features' => ['Double bed', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 97500, 'availability' => 'let'],
+                ],
             ],
         ];
     }

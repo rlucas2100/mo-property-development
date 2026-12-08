@@ -295,26 +295,44 @@ class FinanceReport extends Report
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', $from->toDateString()))
             ->get(['property_id', 'room_id', 'starts_on', 'ends_on', 'status']);
 
+        // Each room or home counts from when it was added here, or from its first
+        // tenancy if that began earlier, so a home added today isn't counted as
+        // empty for the months before anyone recorded it.
+        $firstLet = $this->real(Tenancy::query())->whereIn('property_id', $this->homes->pluck('id'))
+            ->selectRaw('property_id, room_id, min(starts_on) as first_on')->groupBy('property_id', 'room_id')->get();
+        $since = fn ($added, $firstOn): ?CarbonImmutable => collect([$added, $firstOn])->filter()
+            ->map(fn ($date) => CarbonImmutable::parse($date)->startOfDay())->min();
+
         $units = [];
         foreach ($this->homes->whereNull('deleted_at') as $home) {
             if ($home->let_type === 'rooms') {
                 foreach ($home->rooms as $room) {
                     $units[] = ['home' => $home, 'room' => $room, 'name' => $home->name.', '.$room->name, 'rent' => (int) $room->rent_pcm,
-                        'tenancies' => $tenancies->where('room_id', $room->id)];
+                        'tenancies' => $tenancies->where('room_id', $room->id),
+                        'since' => $since($room->created_at, $firstLet->where('room_id', $room->id)->min('first_on'))];
                 }
             } elseif ($home->let_type === 'whole') {
                 $units[] = ['home' => $home, 'room' => null, 'name' => $home->name, 'rent' => (int) $home->rent_pcm,
-                    'tenancies' => $tenancies->where('property_id', $home->id)->whereNull('room_id')];
+                    'tenancies' => $tenancies->where('property_id', $home->id)->whereNull('room_id'),
+                    'since' => $since($home->created_at, $firstLet->where('property_id', $home->id)->whereNull('room_id')->min('first_on'))];
             }
         }
 
         $rows = [];
         $lost = 0;
         $occupiedTotal = 0;
+        $unitDays = 0;
         foreach ($units as $unit) {
+            $unitFrom = $unit['since'] ? $unit['since']->max($from) : $from;
+            if ($unitFrom->gt($to)) {
+                continue;               // added after this period
+            }
+            $span = (int) $unitFrom->diffInDays($to) + 1;
+            $unitDays += $span;
+
             $taken = [];
             foreach ($unit['tenancies'] as $t) {
-                $start = CarbonImmutable::parse($t->starts_on)->max($from);
+                $start = CarbonImmutable::parse($t->starts_on)->max($unitFrom);
                 $end = ($t->ends_on ? CarbonImmutable::parse($t->ends_on) : $to)->min($to);
                 for ($d = $start; $d->lte($end); $d = $d->addDay()) {
                     $taken[$d->toDateString()] = true;
@@ -322,7 +340,7 @@ class FinanceReport extends Report
             }
             $occupied = count($taken);
             $occupiedTotal += $occupied;
-            $empty = $days - $occupied;
+            $empty = $span - $occupied;
             $unitLost = (int) round($empty * $unit['rent'] * 12 / 365);
             $lost += $unitLost;
             $rows[] = [
@@ -330,14 +348,14 @@ class FinanceReport extends Report
                 'homeId' => $unit['home']->id,
                 'occupiedDays' => $occupied,
                 'emptyDays' => $empty,
-                'rate' => self::share($occupied, $days, 1),
+                'rate' => self::share($occupied, $span, 1),
                 'lostRent' => $unitLost,
             ];
         }
 
         $homes = collect($rows)->groupBy('homeId')->map(fn (Collection $r, $id) => [
             'id' => (int) $id,
-            'rate' => self::share((int) $r->sum('occupiedDays'), $r->count() * $days, 1),
+            'rate' => self::share((int) $r->sum('occupiedDays'), (int) $r->sum('occupiedDays') + (int) $r->sum('emptyDays'), 1),
         ])->values()->all();
 
         // Short stays: nights booked against nights in the period.
@@ -364,8 +382,6 @@ class FinanceReport extends Report
             $homes[] = ['id' => $home->id, 'rate' => self::share($homeBooked, $days, 1)];
         }
         $available = $stayHomes->count() * $days;
-
-        $unitDays = count($units) * $days;
 
         return [
             'rate' => $unitDays ? self::share($occupiedTotal, $unitDays, 1) : null,

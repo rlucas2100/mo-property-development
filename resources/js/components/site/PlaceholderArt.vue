@@ -32,6 +32,33 @@ const blockWindows = Array.from({ length: 5 }, (_, floor) =>
         on: lit(floor, n),
     })),
 ).flat();
+
+// Mansion block: three bays of bay windows under curved gables, with
+// narrower windows between them. Five floors, the door in the middle bay.
+const BRICK = '#45183f';
+const mansionBays = [118, 200, 282];
+const mansionFloors = [92, 124, 156, 188, 220];
+const mansionPiers = [87, 159, 241, 313];
+
+// Riverside flats seen across the Thames: six floors of tall windows over
+// glass balconies, with a penthouse on top.
+const riverFloors = [62, 82, 102, 122, 142, 162];
+const riverPanes = Array.from({ length: 6 }, (_, n) => 208 + n * 20);
+const riverDashes: [number, number, number][] = [
+    // x, y, width: lit windows and lamps broken up on the water
+    [210, 206, 10],
+    [252, 210, 14],
+    [290, 206, 8],
+    [228, 216, 8],
+    [270, 222, 12],
+    [312, 214, 10],
+    [244, 230, 6],
+    [300, 236, 9],
+    [56, 208, 12],
+    [124, 208, 12],
+    [60, 218, 7],
+    [128, 220, 6],
+];
 </script>
 
 <template>
@@ -109,6 +136,288 @@ const blockWindows = Array.from({ length: 5 }, (_, floor) =>
                         stroke-width="1.2"
                     />
                 </template>
+            </template>
+
+            <!-- Edwardian mansion block: red brick, bay windows, curved gables -->
+            <template v-else-if="art === 'mansion'">
+                <circle cx="40" cy="204" r="19" fill="#2a0f3b" />
+                <path d="M40 223v27" />
+                <circle cx="362" cy="198" r="22" fill="#2a0f3b" />
+                <path d="M362 220v30" />
+                <rect x="149" y="68" width="20" height="20" :fill="BRICK" />
+                <rect x="231" y="68" width="20" height="20" :fill="BRICK" />
+                <path
+                    d="M146 68h26M228 68h26M154 68v-5M164 68v-5M236 68v-5M246 68v-5"
+                />
+                <rect x="78" y="88" width="244" height="162" :fill="BRICK" />
+                <path d="M74 88h252" stroke-width="2.4" />
+                <path
+                    v-for="y in [120, 152, 184, 216]"
+                    :key="`s${y}`"
+                    :d="`M78 ${y}h244`"
+                    stroke-width="1"
+                    opacity="0.45"
+                />
+                <template v-for="(x, p) in mansionPiers" :key="`p${x}`">
+                    <rect
+                        v-for="(y, f) in mansionFloors"
+                        :key="`p${x}-${y}`"
+                        :x="x - 5"
+                        :y="y + 7"
+                        width="10"
+                        height="17"
+                        rx="1"
+                        :fill="lit(f + 2, p) ? LIT : DARK"
+                        :fill-opacity="lit(f + 2, p) ? 0.85 : 1"
+                        stroke-width="1.1"
+                    />
+                </template>
+                <g v-for="(cx, b) in mansionBays" :key="`b${cx}`">
+                    <path
+                        :d="`M${cx - 24} 88V76q0-6 8-7h2v-7a14 14 0 0 1 28 0v7h2q8 1 8 7v12Z`"
+                        :fill="BRICK"
+                    />
+                    <circle
+                        :cx="cx"
+                        cy="66"
+                        r="4.5"
+                        :fill="lit(b, 3) ? LIT : DARK"
+                        :fill-opacity="lit(b, 3) ? 0.85 : 1"
+                        stroke-width="1.1"
+                    />
+                    <path :d="`M${cx} 48v-6`" stroke-width="1.4" />
+                    <circle
+                        :cx="cx"
+                        cy="40"
+                        r="2"
+                        fill="#c9a96e"
+                        stroke="none"
+                    />
+                    <rect
+                        :x="cx - 22"
+                        y="88"
+                        width="44"
+                        height="162"
+                        :fill="BAY"
+                    />
+                    <template
+                        v-for="(y, f) in mansionFloors"
+                        :key="`w${cx}-${y}`"
+                    >
+                        <template v-if="!(b === 1 && f === 4)">
+                            <rect
+                                :x="cx - 15"
+                                :y="y + 6"
+                                width="30"
+                                height="19"
+                                rx="1"
+                                :fill="lit(f, b) ? LIT : DARK"
+                                :fill-opacity="lit(f, b) ? 0.85 : 1"
+                                stroke-width="1.1"
+                            />
+                            <path
+                                :d="`M${cx - 5} ${y + 6}v19M${cx + 5} ${y + 6}v19`"
+                                stroke-width="0.9"
+                            />
+                        </template>
+                    </template>
+                </g>
+                <path d="M188 250v-20a12 12 0 0 1 24 0v20" :fill="DOOR" />
+                <path
+                    d="M188 230h24M200 230v-10M193 223l3 4M207 223l-3 4"
+                    stroke-width="1.1"
+                />
+                <path d="M182 249h36M185 245h30" stroke-width="1.2" />
+            </template>
+
+            <!-- Flats on the Thames, seen across the water, with Tower Bridge downstream -->
+            <template v-else-if="art === 'riverside'">
+                <g fill="#2a0f3b" stroke="none" opacity="0.8">
+                    <rect x="4" y="150" width="22" height="50" />
+                    <rect x="24" y="128" width="16" height="72" />
+                    <rect x="84" y="158" width="28" height="42" />
+                    <path
+                        d="M150 200v-56c0-12 6-20 12-24 6 4 12 12 12 24v56Z"
+                    />
+                    <rect x="172" y="150" width="20" height="50" />
+                </g>
+                <!-- Tower Bridge -->
+                <path d="M44 140Q22 168 0 178M132 140Q156 168 182 180" />
+                <path
+                    d="M34 152v32M22 164v20M10 172v12M143 152v32M156.5 164v20M170 174v10"
+                    stroke-width="1"
+                    opacity="0.7"
+                />
+                <path d="M0 184h44M132 184h50" stroke-width="2" />
+                <rect x="60" y="139" width="56" height="9" :fill="ROOF" />
+                <path
+                    d="M62 143.5h52"
+                    stroke-dasharray="3 3"
+                    stroke-width="1"
+                />
+                <rect x="60" y="181" width="56" height="5" :fill="ROOF" />
+                <g v-for="x in [52, 124]" :key="`t${x}`">
+                    <rect
+                        :x="x - 12"
+                        y="184"
+                        width="24"
+                        height="16"
+                        :fill="ROOF"
+                    />
+                    <rect
+                        :x="x - 8"
+                        y="132"
+                        width="16"
+                        height="52"
+                        :fill="BODY"
+                    />
+                    <path :d="`M${x - 8} 132l8-16 8 16Z`" :fill="ROOF" />
+                    <path
+                        :d="`M${x - 7} 132v-8M${x + 7} 132v-8`"
+                        stroke-width="1.2"
+                    />
+                    <rect
+                        :x="x - 3"
+                        y="150"
+                        width="6"
+                        height="9"
+                        :fill="LIT"
+                        fill-opacity="0.85"
+                        stroke-width="1"
+                    />
+                    <rect
+                        :x="x - 3"
+                        y="166"
+                        width="6"
+                        height="9"
+                        :fill="x === 52 ? DARK : LIT"
+                        :fill-opacity="x === 52 ? 1 : 0.85"
+                        stroke-width="1"
+                    />
+                </g>
+                <circle cx="184" cy="186" r="13" fill="#2a0f3b" />
+                <!-- The block: glass balconies on every floor, a penthouse on top -->
+                <rect x="336" y="104" width="64" height="96" :fill="ROOF" />
+                <template v-for="(y, r) in [114, 134, 154, 174]" :key="`n${y}`">
+                    <rect
+                        v-for="(x, c) in [346, 362, 378]"
+                        :key="`n${y}-${x}`"
+                        :x="x"
+                        :y="y"
+                        width="8"
+                        height="10"
+                        :fill="lit(r + 4, c) ? LIT : DARK"
+                        :fill-opacity="lit(r + 4, c) ? 0.85 : 1"
+                        stroke-width="1"
+                    />
+                </template>
+                <rect x="218" y="46" width="100" height="16" :fill="BODY" />
+                <path d="M214 46h108" stroke-width="2" />
+                <rect
+                    v-for="n in 4"
+                    :key="`ph${n}`"
+                    :x="204 + n * 22"
+                    y="50"
+                    width="14"
+                    height="9"
+                    :fill="n === 2 ? LIT : DARK"
+                    :fill-opacity="n === 2 ? 0.85 : 1"
+                    stroke-width="1"
+                />
+                <rect x="200" y="62" width="136" height="138" :fill="BODY" />
+                <template v-for="(y, f) in riverFloors" :key="`f${y}`">
+                    <rect
+                        v-for="(x, n) in riverPanes"
+                        :key="`f${y}-${x}`"
+                        :x="x"
+                        :y="y + 3"
+                        width="14"
+                        height="12"
+                        :fill="lit(f, n) ? LIT : DARK"
+                        :fill-opacity="lit(f, n) ? 0.85 : 1"
+                        stroke-width="1"
+                    />
+                    <rect
+                        x="196"
+                        :y="y + 13"
+                        width="144"
+                        height="7"
+                        :fill="LIT"
+                        fill-opacity="0.08"
+                        stroke-width="1"
+                    />
+                    <path :d="`M196 ${y + 20}h144`" stroke-width="1.6" />
+                </template>
+                <rect
+                    x="200"
+                    y="183"
+                    width="136"
+                    height="17"
+                    :fill="LIT"
+                    fill-opacity="0.45"
+                />
+                <path
+                    d="M217 183v17M234 183v17M251 183v17M268 183v17M285 183v17M302 183v17M319 183v17"
+                    stroke-width="1"
+                />
+                <!-- The river, with the lights broken up on the water -->
+                <path d="M0 200.5h400" stroke-width="1.2" />
+                <rect
+                    y="201"
+                    width="400"
+                    height="49"
+                    fill="#1b0825"
+                    fill-opacity="0.85"
+                    stroke="none"
+                />
+                <path
+                    v-for="([x, y, w], i) in riverDashes"
+                    :key="`r${i}`"
+                    :d="`M${x} ${y}h${w}`"
+                    :stroke="LIT"
+                    stroke-width="1.6"
+                    :opacity="0.55 - (y - 206) / 80"
+                />
+                <path d="M66 226h84l-7 7H74Z" :fill="DOOR" />
+                <path d="M80 226v-7h50l7 7" :fill="BODY" />
+                <rect
+                    v-for="n in 5"
+                    :key="`bt${n}`"
+                    :x="76 + n * 9"
+                    y="220.5"
+                    width="5"
+                    height="3.5"
+                    :fill="LIT"
+                    fill-opacity="0.9"
+                    stroke="none"
+                />
+                <path d="M42 231h18M34 235h22" stroke-width="1" opacity="0.5" />
+                <!-- The embankment on this side: railings and two old lamps -->
+                <path d="M0 243h400" stroke-width="1" opacity="0.7" />
+                <path
+                    v-for="n in 20"
+                    :key="`rl${n}`"
+                    :d="`M${n * 20 - 10} 243v7`"
+                    stroke-width="1"
+                    opacity="0.7"
+                />
+                <g v-for="x in [26, 374]" :key="`l${x}`">
+                    <path :d="`M${x} 250v-38`" stroke-width="2.2" />
+                    <path :d="`M${x - 5} 250h10`" stroke-width="1.6" />
+                    <rect
+                        :x="x - 5"
+                        y="200"
+                        width="10"
+                        height="12"
+                        :fill="LIT"
+                        fill-opacity="0.85"
+                        stroke-width="1.2"
+                    />
+                    <path
+                        :d="`M${x - 7} 200h14M${x - 4} 200l4-5 4 5`"
+                        stroke-width="1.2"
+                    />
+                </g>
             </template>
 
             <!-- Semi-detached pair with bay windows and fanlight doors -->

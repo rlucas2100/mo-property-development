@@ -24,7 +24,7 @@ class HomeController extends Controller
             ->map(fn ($room) => Present::room($room, $p) + ['home' => $p->name, 'homeUrl' => route('properties.show', $p), 'art' => $p->placeholder_art]))
             ->values();
 
-        $description = setting('brand_tagline').' Rooms from about £'.number_format(($homes->where('let_type', 'rooms')->map->rentFrom()->filter()->min() ?? 80000) / 100).' a month plus bills, a family home, and a cottage in the Surrey Hills for short stays.';
+        $description = setting('brand_tagline').' Rooms from about £'.number_format(($homes->where('let_type', 'rooms')->map->rentFrom()->filter()->min() ?? 80000) / 100).' a month plus bills, whole flats and family houses across London, and a cottage in the Surrey Hills for short stays.';
 
         return Inertia::render('site/Home', [
             'homes' => $homes->map(fn (Property $p) => Present::card($p))->values(),

@@ -15,7 +15,7 @@ final class Settings
     /** Defaults for every key; the admin form edits exactly these. */
     public const DEFAULTS = [
         'brand_name' => 'MoLiving',
-        'brand_tagline' => 'Rooms and homes in Clapham Junction and Surrey, looked after by a family who live nearby.',
+        'brand_tagline' => 'Rooms and homes in London and Surrey, looked after by a family who live nearby.',
         'contact_name' => 'Mohit',
         'contact_phone' => '',
         'contact_whatsapp' => '',
