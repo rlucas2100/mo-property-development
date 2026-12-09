@@ -15,7 +15,10 @@ import type { SmsStatus } from '@/components/admin/settings/SmsSettings.vue';
 import { Button } from '@/components/ui/button';
 import { copyText } from '@/lib/clipboard';
 import { plural } from '@/lib/format';
-import { destroy as clearSample } from '@/routes/admin/sample-data';
+import {
+    destroy as clearSample,
+    refresh as refreshSample,
+} from '@/routes/admin/sample-data';
 import { geoip } from '@/routes/admin/settings';
 
 type Settings = {
@@ -517,16 +520,32 @@ const sections = [
                     }}. Remove them before using the admin for real. Your homes
                     and settings are kept.
                 </p>
+                <p class="mt-3 text-muted-foreground">
+                    Changed how a home is let? Make the sample data again so it
+                    fits the homes as they are now.
+                </p>
                 <template #footer>
-                    <ConfirmButton
-                        :href="clearSample.url()"
-                        method="delete"
-                        title="Remove all the made-up sample data?"
-                        description="The sample tenants, tenancies, repairs, messages, bookings and visits are deleted. Anything you added yourself is kept."
-                        confirm-label="Remove sample data"
-                        danger
-                        label="Remove sample data"
-                    />
+                    <div class="flex flex-wrap gap-2">
+                        <ConfirmButton
+                            :href="refreshSample.url()"
+                            method="post"
+                            title="Make the sample data again?"
+                            description="The made-up tenants, repairs, messages, bookings and visits are replaced with a fresh set that fits your homes as they are now. Anything you added yourself is kept. This can take a minute."
+                            confirm-label="Make it again"
+                            cancel-label="Not now"
+                            :danger="false"
+                            label="Make sample data again"
+                        />
+                        <ConfirmButton
+                            :href="clearSample.url()"
+                            method="delete"
+                            title="Remove all the made-up sample data?"
+                            description="The sample tenants, tenancies, repairs, messages, bookings and visits are deleted. Anything you added yourself is kept."
+                            confirm-label="Remove sample data"
+                            danger
+                            label="Remove sample data"
+                        />
+                    </div>
                 </template>
             </Panel>
         </div>

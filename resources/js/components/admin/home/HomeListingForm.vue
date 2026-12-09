@@ -77,7 +77,7 @@ function submit(): void {
             :error="form.errors.features"
         />
         <FormTextarea
-            v-if="home.let_type === 'short_stay'"
+            v-if="home.let_type === 'short_stay' || home.flexible"
             v-model="form.house_rules"
             label="House rules"
             optional

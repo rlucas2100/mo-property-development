@@ -38,7 +38,7 @@ class ShortLetLimit
     /** @return array{applies: bool, nights: int, limit: int, left: int, level: string} */
     public function status(Property $property, ?int $year = null): array
     {
-        $applies = $property->isLondon() && $property->isShortStay();
+        $applies = $property->isLondon() && $property->takesShortStays();
         $nights = $this->nights($property, $year);
         $left = max(0, self::LIMIT - $nights);
 

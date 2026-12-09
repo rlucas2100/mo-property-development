@@ -50,16 +50,19 @@ class PropertyController extends Controller
                     'name' => $p->name,
                     'area' => $p->area?->name,
                     'letType' => $p->let_type,
-                    'letTypeLabel' => Catalog::label(Catalog::LET_TYPES, $p->let_type),
+                    'letTypeLabel' => $p->letTypeLabel(),
                     'status' => $p->status,
                     'availability' => $p->availability,
                     'bedrooms' => $p->bedrooms,
                     'rooms' => $rooms->count(),
                     'roomsLet' => $rooms->filter(fn (Room $r) => $r->currentTenancy !== null)->count(),
                     'roomsFree' => $rooms->where('availability', 'available')->count(),
-                    'rent' => $p->let_type === 'short_stay'
-                        ? ($p->nightly_from ? Money::format($p->nightly_from).' a night' : null)
-                        : ($p->let_type === 'rooms' ? Money::format($rooms->sum('rent_pcm'), false).' a month if full' : Money::format($p->rent_pcm, false).' a month'),
+                    'rent' => match (true) {
+                        $p->isShortStay() => $p->nightly_from ? Money::format($p->nightly_from).' a night' : null,
+                        $p->letsRooms() => Money::format($rooms->sum('rent_pcm'), false).' a month if full',
+                        $p->isFlexible() => collect([$p->rent_pcm ? Money::format($p->rent_pcm, false).' a month' : null, $p->nightly_from ? Money::format($p->nightly_from).' a night' : null])->filter()->implode(' or ') ?: null,
+                        default => Money::format($p->rent_pcm, false).' a month',
+                    },
                     'openIssues' => $p->open_issues_count,
                     'certificates' => $board->get($p->id)['counts'] ?? [],
                     'nextStay' => $next ? ['guest' => $next->guest_name, 'checkIn' => $next->check_in->toDateString()] : null,
@@ -101,7 +104,7 @@ class PropertyController extends Controller
 
         return Inertia::render('admin/Properties/Edit', [
             'home' => $property->only([
-                'id', 'slug', 'area_id', 'name', 'headline', 'summary', 'description', 'property_type', 'building', 'let_type',
+                'id', 'slug', 'area_id', 'name', 'headline', 'summary', 'description', 'property_type', 'building', 'let_type', 'flexible',
                 'bedrooms', 'bathrooms', 'receptions', 'floor_area_sqm', 'floor_level', 'has_lift', 'outdoor_space', 'furnished',
                 'bills_included', 'bills_note', 'council', 'council_tax_band', 'epc_rating', 'has_gas', 'min_nights', 'max_guests',
                 'availability', 'address_line_1', 'address_line_2', 'town', 'postcode', 'lat', 'lng', 'location_label',
@@ -114,7 +117,9 @@ class PropertyController extends Controller
                 'ical_synced_at' => $property->ical_synced_at?->toIso8601String(),
                 'publicUrl' => route('properties.show', $property),
                 'availabilityFeedUrl' => CalendarFeedController::availabilityUrl($property),
-                'shortLets' => $property->isShortStay() ? $shortLets->status($property) : null,
+                'shortLets' => $property->takesShortStays() ? $shortLets->status($property) : null,
+                // Rooms kept from when it was let room by room: out of sight while it's let as a whole.
+                'hiddenRooms' => $property->letsRooms() ? 0 : $property->rooms->count(),
                 'isSample' => $property->is_sample,
             ],
             'rooms' => $property->rooms->map(fn (Room $r) => [
@@ -211,7 +216,8 @@ class PropertyController extends Controller
             'description' => ['sometimes', 'nullable', 'string', 'max:20000'],
             'property_type' => [$required, $list(Catalog::PROPERTY_TYPES)],
             'building' => ['sometimes', 'nullable', 'string', 'max:80'],
-            'let_type' => [$required, $list(Catalog::LET_TYPES)],
+            // "flexible" is a whole home that also takes short stays.
+            'let_type' => [$required, $list(Catalog::LET_CHOICES)],
             'bedrooms' => ['sometimes', 'integer', 'min:0', 'max:20'],
             'bathrooms' => ['sometimes', 'integer', 'min:0', 'max:10'],
             'receptions' => ['sometimes', 'integer', 'min:0', 'max:10'],
@@ -259,6 +265,11 @@ class PropertyController extends Controller
             'video_url.url' => 'Paste the full link to the video, starting with https://',
             'ical_url.url' => 'Paste the full calendar link from Airbnb, starting with https://',
         ]);
+
+        if (array_key_exists('let_type', $data)) {
+            $data['flexible'] = $data['let_type'] === 'flexible';
+            $data['let_type'] = $data['flexible'] ? 'whole' : $data['let_type'];
+        }
 
         foreach (['features', 'house_rules'] as $field) {
             if (array_key_exists($field, $data)) {

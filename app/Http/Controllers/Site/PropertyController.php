@@ -24,25 +24,26 @@ class PropertyController extends Controller
 
         $homes = Property::query()->published()->with(['area', 'rooms', 'photos'])
             ->when($filters['region'] ?? null, fn ($q, $region) => $q->whereHas('area', fn ($a) => $a->where('region', $region)))
-            ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('let_type', $type))
+            // Short stays include the whole homes that also take them; those show under whole homes too.
+            ->when($filters['type'] ?? null, fn ($q, $type) => $type === 'short_stay' ? $q->takesShortStays() : $q->where('let_type', $type))
             ->orderBy('sort_order')->get();
 
         return Inertia::render('site/Homes', [
             'homes' => $homes->map(fn (Property $p) => Present::card($p))->values(),
             'filters' => ['region' => $filters['region'] ?? null, 'type' => $filters['type'] ?? null],
             'mode' => 'all',
-        ])->withViewData('seo', Seo::make('Homes and rooms to rent', 'Rooms to rent in Clapham Junction and Hammersmith, flats by the Thames and in Hammersmith, family houses near the commons, and a Surrey Hills cottage.'));
+        ])->withViewData('seo', Seo::make('Homes and rooms to rent', 'Rooms to rent in Clapham Junction and Hammersmith, flats by the Thames and in Hammersmith, family houses near the commons, flats in Clapham Junction to rent by the month or for short stays, and a Surrey Hills cottage.'));
     }
 
     public function shortStays(): Response
     {
-        $homes = Property::query()->published()->where('let_type', 'short_stay')->with(['area', 'rooms', 'photos'])->orderBy('sort_order')->get();
+        $homes = Property::query()->published()->takesShortStays()->with(['area', 'rooms', 'photos'])->orderBy('sort_order')->get();
 
         return Inertia::render('site/Homes', [
             'homes' => $homes->map(fn (Property $p) => Present::card($p))->values(),
             'filters' => ['region' => null, 'type' => 'short_stay'],
             'mode' => 'short_stays',
-        ])->withViewData('seo', Seo::make('Short stays', 'Book a short stay in a cosy cottage in the Surrey Hills, close to Box Hill, Denbies vineyard and miles of walks.'));
+        ])->withViewData('seo', Seo::make('Short stays', 'Book a short stay in a flat near Clapham Junction station, minutes from Battersea Park and central London, or in a cosy cottage in the Surrey Hills, close to Box Hill and miles of walks.'));
     }
 
     public function show(Request $request, Property $property): Response
@@ -80,7 +81,8 @@ class PropertyController extends Controller
                 'draft' => $property->status !== 'published',
             ],
             'photos' => $property->photos->map(fn (Photo $ph) => $ph->toImage('(min-width: 1024px) 66vw, 100vw', 1600))->values(),
-            'rooms' => $property->rooms->map(fn ($room) => Present::room($room, $property))->values(),
+            // A home let as a whole keeps the rooms it had when let room by room, but they aren't for rent on their own.
+            'rooms' => $property->letsRooms() ? $property->rooms->map(fn ($room) => Present::room($room, $property))->values() : [],
             'area' => $property->area ? Present::area($property->area) + [
                 'transport' => $property->area->transport ?? [],
             ] : null,

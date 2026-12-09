@@ -2,6 +2,7 @@
 
 use App\Models\AnalyticsDailyStatistic;
 use App\Models\AnalyticsEvent;
+use App\Models\Booking;
 use App\Models\ConversionEvent;
 use App\Models\CookiePreference;
 use App\Models\Enquiry;
@@ -301,18 +302,19 @@ it('deletes old visits, totals and cookie choices on time', function () {
 });
 
 it('follows an enquiry from the first visit through to a tenancy', function () {
-    $room = $this->home->rooms()->firstOrFail();
+    $home = Property::query()->where('slug', 'park-flat')->firstOrFail();   // let room by room
+    $room = $home->rooms()->firstOrFail();
 
     // Someone finds the room on SpareRoom and sends an enquiry.
     $visit = sendStatistic($this, [
         'type' => 'page_view',
-        'url' => route('rooms.show', [$this->home, $room]),
+        'url' => route('rooms.show', [$home, $room]),
         'referrer' => 'https://www.spareroom.co.uk/flatshare/london/clapham_junction',
     ], ['tyr_consent' => statisticsConsent()]);
 
     $this->withUnencryptedCookies(['tyr_vid' => cookieValue($visit, 'tyr_vid')])
         ->post(route('enquiries.store'), [
-            'type' => 'rent', 'property_id' => $this->home->id, 'room_id' => $room->id,
+            'type' => 'rent', 'property_id' => $home->id, 'room_id' => $room->id,
             'name' => 'Sam Taylor', 'email' => 'sam@example.com',
             'started' => Crypt::encryptString((string) now()->subMinutes(2)->timestamp),
         ])
@@ -327,7 +329,7 @@ it('follows an enquiry from the first visit through to a tenancy', function () {
 
     // They come to a viewing...
     $viewing = Viewing::query()->create([
-        'enquiry_id' => $enquiry->id, 'property_id' => $this->home->id, 'room_id' => $room->id,
+        'enquiry_id' => $enquiry->id, 'property_id' => $home->id, 'room_id' => $room->id,
         'name' => 'Sam Taylor', 'starts_at' => now()->addDay()->setTime(18, 0), 'status' => 'booked',
     ]);
     $viewing->update(['status' => 'done']);
@@ -335,7 +337,7 @@ it('follows an enquiry from the first visit through to a tenancy', function () {
     // ...and move in. Starting the tenancy from the enquiry closes the enquiry.
     $tenant = Tenant::query()->create(['first_name' => 'Sam', 'last_name' => 'Taylor', 'email' => 'sam@example.com']);
     app(Tenancies::class)->start([
-        'tenant_id' => $tenant->id, 'property_id' => $this->home->id, 'room_id' => $room->id, 'enquiry_id' => $enquiry->id,
+        'tenant_id' => $tenant->id, 'property_id' => $home->id, 'room_id' => $room->id, 'enquiry_id' => $enquiry->id,
         'starts_on' => today()->addWeek()->toDateString(), 'rent_amount' => 85000, 'rent_frequency' => 'monthly', 'rent_due_day' => 1,
     ]);
 
@@ -434,16 +436,17 @@ it('counts a home as empty only from the day it was added', function () {
     // A home added 40 days ago counts from then...
     Property::query()->where('slug', 'hill-house')->firstOrFail()->forceFill(['created_at' => today()->subDays(40)])->save();
     // ...and a room let since before it was added here counts from the start of that tenancy.
-    $room = $this->home->rooms()->firstOrFail();
+    $home = Property::query()->where('slug', 'park-flat')->firstOrFail();   // let room by room
+    $room = $home->rooms()->firstOrFail();
     $tenant = Tenant::query()->create(['first_name' => 'Sam', 'last_name' => 'Taylor', 'email' => 'sam@example.com']);
     app(Tenancies::class)->start([
-        'tenant_id' => $tenant->id, 'property_id' => $this->home->id, 'room_id' => $room->id,
+        'tenant_id' => $tenant->id, 'property_id' => $home->id, 'room_id' => $room->id,
         'starts_on' => today()->subDays(200)->toDateString(), 'rent_amount' => 85000, 'rent_frequency' => 'monthly', 'rent_due_day' => 1,
     ]);
 
     $units = $occupancy();
     expect($units['Hill House'])->toMatchArray(['occupiedDays' => 0, 'emptyDays' => 41])
-        ->and($units[$this->home->name.', '.$room->name])->toMatchArray(['occupiedDays' => 201, 'emptyDays' => 0]);
+        ->and($units[$home->name.', '.$room->name])->toMatchArray(['occupiedDays' => 201, 'emptyDays' => 0]);
 });
 
 it('removes the sample statistics along with the rest of the sample data', function () {
@@ -454,6 +457,31 @@ it('removes the sample statistics along with the rest of the sample data', funct
     foreach ([AnalyticsEvent::class, AnalyticsDailyStatistic::class, PropertyStatistic::class, ConversionEvent::class, CookiePreference::class] as $model) {
         expect($model::query()->where('is_sample', true)->exists())->toBeFalse();
     }
+});
+
+it('makes the sample data again, to fit the homes as they are now', function () {
+    $this->seed(SampleDataSeeder::class);
+    $tenants = Tenant::query()->where('is_sample', true)->pluck('first_name')->sort()->values()->all();
+    // Something made up for the homes as they were before.
+    Tenant::query()->create(['first_name' => 'Old', 'last_name' => 'Example', 'email' => 'old@example.com', 'is_sample' => true]);
+    $real = Tenant::query()->create(['first_name' => 'Sam', 'last_name' => 'Taylor', 'email' => 'sam@example.com']);
+
+    $this->actingAs(analyticsOwner())
+        ->post(route('admin.sample-data.refresh'))
+        ->assertRedirect(route('admin.dashboard'));
+
+    $junction = Property::query()->where('slug', 'junction-flat')->firstOrFail();
+    expect(Tenant::query()->where('is_sample', true)->pluck('first_name')->sort()->values()->all())->toBe($tenants)
+        ->and($real->fresh())->not->toBeNull()
+        ->and(Booking::query()->where('property_id', $junction->id)->where('is_sample', true)->exists())->toBeTrue()
+        ->and(AnalyticsEvent::query()->where('is_sample', true)->exists())->toBeTrue();
+});
+
+it('makes no sample data where there was none', function () {
+    $this->actingAs(analyticsOwner())->post(route('admin.sample-data.refresh'))->assertRedirect();
+
+    expect(Tenant::query()->where('is_sample', true)->exists())->toBeFalse()
+        ->and(AnalyticsEvent::query()->where('is_sample', true)->exists())->toBeFalse();
 });
 
 it('never gets in the way of the website when the statistics fail', function () {

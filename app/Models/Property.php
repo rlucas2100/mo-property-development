@@ -32,6 +32,7 @@ class Property extends Model
             'bills_included' => 'boolean',
             'is_featured' => 'boolean',
             'is_sample' => 'boolean',
+            'flexible' => 'boolean',
         ];
     }
 
@@ -90,15 +91,53 @@ class Property extends Model
         $query->where('status', 'published');
     }
 
+    /** Homes guests can book for a few nights: short stays only, or whole homes that also take them. */
+    public function scopeTakesShortStays(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->where('let_type', 'short_stay')
+            ->orWhere(fn (Builder $whole) => $whole->where('let_type', 'whole')->where('flexible', true)));
+    }
+
     /** London homes let as a whole for short stays may only be let 90 nights a year without planning permission. */
     public function isLondon(): bool
     {
         return $this->area?->region === 'london';
     }
 
+    /** Short stays only, like the cottage. */
     public function isShortStay(): bool
     {
         return $this->let_type === 'short_stay';
+    }
+
+    /** A whole home rented by the month, or booked for short stays while nobody rents it by the month. */
+    public function isFlexible(): bool
+    {
+        return $this->let_type === 'whole' && (bool) $this->flexible;
+    }
+
+    /** Can be booked for a few nights, so it has nightly prices, a booking calendar and London's 90-night limit. */
+    public function takesShortStays(): bool
+    {
+        return $this->isShortStay() || $this->isFlexible();
+    }
+
+    /** Let room by room, so its rooms have their own pages. A home let as a whole keeps any rooms it had, out of sight. */
+    public function letsRooms(): bool
+    {
+        return $this->let_type === 'rooms';
+    }
+
+    /** "Rooms to rent", "Whole home", "Monthly or short stays" or "Short stays". */
+    public function letTypeLabel(): string
+    {
+        return $this->isFlexible() ? Catalog::FLEXIBLE : Catalog::label(Catalog::LET_TYPES, $this->let_type);
+    }
+
+    /** Short stays can be booked while it isn't let by the month. */
+    public function openForShortStays(): bool
+    {
+        return $this->takesShortStays() && ! in_array($this->availability, ['let', 'unavailable'], true);
     }
 
     /** Lowest monthly rent shown on cards: the cheapest available room, or the whole-home rent. */
@@ -135,7 +174,7 @@ class Property extends Model
         if ($this->let_type === 'rooms' && $this->bedrooms >= 3) {
             array_push($types, 'hmo_licence', 'fire_risk');
         }
-        if ($this->let_type === 'short_stay') {
+        if ($this->takesShortStays()) {
             $types[] = 'fire_risk';        // holiday lets count as business premises for fire safety
         }
         if (str_contains(strtolower((string) $this->building), 'council')) {

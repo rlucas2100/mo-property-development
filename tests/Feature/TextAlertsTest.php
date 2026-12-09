@@ -65,7 +65,7 @@ function textedNumbers(): array
 
 it('texts about a new enquiry without the enquirer\'s surname or contact details', function () {
     twilioAccepts();
-    $room = Property::query()->where('slug', 'junction-flat')->firstOrFail()->rooms()->firstOrFail();
+    $room = Property::query()->where('slug', 'park-flat')->firstOrFail()->rooms()->firstOrFail();
 
     $this->post(route('enquiries.store'), [
         'type' => 'rent', 'property_id' => $room->property_id, 'room_id' => $room->id,

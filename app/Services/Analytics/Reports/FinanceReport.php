@@ -303,20 +303,28 @@ class FinanceReport extends Report
         $since = fn ($added, $firstOn): ?CarbonImmutable => collect([$added, $firstOn])->filter()
             ->map(fn ($date) => CarbonImmutable::parse($date)->startOfDay())->min();
 
+        // A whole home that also takes short stays isn't empty while guests are booked in.
+        $flexibleIds = $this->homes->whereNull('deleted_at')->filter(fn (Property $home) => $home->isFlexible())->pluck('id');
+        $guestStays = $flexibleIds->isEmpty() ? collect() : $this->real(Booking::query())->whereIn('property_id', $flexibleIds)->where('status', 'confirmed')
+            ->where('check_in', '<=', $to->toDateString())->where('check_out', '>', $from->toDateString())
+            ->get(['property_id', 'check_in', 'check_out']);
+
         $units = [];
         foreach ($this->homes->whereNull('deleted_at') as $home) {
             if ($home->let_type === 'rooms') {
                 foreach ($home->rooms as $room) {
                     $units[] = ['home' => $home, 'room' => $room, 'name' => $home->name.', '.$room->name, 'rent' => (int) $room->rent_pcm,
-                        'tenancies' => $tenancies->where('room_id', $room->id),
+                        'tenancies' => $tenancies->where('room_id', $room->id), 'stays' => collect(),
                         'since' => $since($room->created_at, $firstLet->where('room_id', $room->id)->min('first_on'))];
                 }
             } elseif ($home->let_type === 'whole') {
                 $units[] = ['home' => $home, 'room' => null, 'name' => $home->name, 'rent' => (int) $home->rent_pcm,
                     'tenancies' => $tenancies->where('property_id', $home->id)->whereNull('room_id'),
+                    'stays' => $guestStays->where('property_id', $home->id),
                     'since' => $since($home->created_at, $firstLet->where('property_id', $home->id)->whereNull('room_id')->min('first_on'))];
             }
         }
+        $monthlyDays = [];   // flexible homes: days let by the month, when short stays can't be booked
 
         $rows = [];
         $lost = 0;
@@ -335,6 +343,15 @@ class FinanceReport extends Report
                 $start = CarbonImmutable::parse($t->starts_on)->max($unitFrom);
                 $end = ($t->ends_on ? CarbonImmutable::parse($t->ends_on) : $to)->min($to);
                 for ($d = $start; $d->lte($end); $d = $d->addDay()) {
+                    $taken[$d->toDateString()] = true;
+                }
+            }
+            if ($unit['home']->isFlexible()) {
+                $monthlyDays[$unit['home']->id] = count($taken);
+            }
+            foreach ($unit['stays'] as $b) {
+                $out = CarbonImmutable::parse($b->check_out);
+                for ($d = CarbonImmutable::parse($b->check_in)->max($unitFrom); $d->lt($out) && $d->lte($to); $d = $d->addDay()) {
                     $taken[$d->toDateString()] = true;
                 }
             }
@@ -358,8 +375,9 @@ class FinanceReport extends Report
             'rate' => self::share((int) $r->sum('occupiedDays'), (int) $r->sum('occupiedDays') + (int) $r->sum('emptyDays'), 1),
         ])->values()->all();
 
-        // Short stays: nights booked against nights in the period.
-        $stayHomes = $this->homes->whereNull('deleted_at')->where('let_type', 'short_stay');
+        // Short stays: nights booked against nights in the period (for a flexible
+        // home, the nights it wasn't let by the month).
+        $stayHomes = $this->homes->whereNull('deleted_at')->filter(fn (Property $home) => $home->takesShortStays());
         $bookings = $this->real(Booking::query())->whereIn('property_id', $stayHomes->pluck('id'))->where('status', 'confirmed')
             ->where('check_in', '<=', $to->toDateString())->where('check_out', '>', $from->toDateString())
             ->get(['property_id', 'check_in', 'check_out', 'total_amount']);
@@ -374,14 +392,19 @@ class FinanceReport extends Report
             $nightsAll += $nights;
             $totalAll += (int) $b->total_amount;
         }
+        $available = 0;
         foreach ($stayHomes as $home) {
+            $open = max(0, $days - ($monthlyDays[$home->id] ?? 0));
+            $available += $open;
+            if ($home->isFlexible()) {
+                continue;   // its row above counts the guests' nights as well as the tenants'
+            }
             $homeBooked = 0;
             foreach ($bookings->where('property_id', $home->id) as $b) {
                 $homeBooked += max(0, (int) $b->check_in->max($from)->diffInDays($b->check_out->min($to->addDay())));
             }
-            $homes[] = ['id' => $home->id, 'rate' => self::share($homeBooked, $days, 1)];
+            $homes[] = ['id' => $home->id, 'rate' => self::share($homeBooked, $open, 1)];
         }
-        $available = $stayHomes->count() * $days;
 
         return [
             'rate' => $unitDays ? self::share($occupiedTotal, $unitDays, 1) : null,
@@ -465,7 +488,7 @@ class FinanceReport extends Report
     {
         $months = max(1, $this->period->days() / 30.44);
         $longUnits = count($occupancy['units']);
-        $shortHomes = $this->homes->whereNull('deleted_at')->where('let_type', 'short_stay')->count();
+        $shortHomes = $this->homes->whereNull('deleted_at')->filter(fn (Property $home) => $home->takesShortStays())->count();
 
         return [
             'long' => [

@@ -18,7 +18,7 @@ class AreaController extends Controller
             'name' => 'London',
             'heading' => 'Homes in London',
             'tagline' => 'From Clapham Junction and the commons to Hammersmith and the river at London Bridge.',
-            'intro' => "Most of our London homes are in and around Clapham Junction, in Battersea, south-west London: shared flats and houses near the station, and family houses up the hill towards Wandsworth Common and Clapham Common. Victoria and Waterloo are under 10 minutes away by train, and Buckingham Palace is about three miles up the road.\n\nWe also have two flats in Hammersmith, in west London, near the river and the Piccadilly line to Heathrow, and a flat on the Thames at London Bridge, with views along the river to Tower Bridge.",
+            'intro' => "Most of our London homes are in and around Clapham Junction, in Battersea, south-west London: shared flats and houses near the station, two flats you can rent by the month or book for a short stay, and family houses up the hill towards Wandsworth Common and Clapham Common. Victoria and Waterloo are under 10 minutes away by train, and Buckingham Palace is about three miles up the road.\n\nWe also have two flats in Hammersmith, in west London, near the river and the Piccadilly line to Heathrow, and a flat on the Thames at London Bridge, with views along the river to Tower Bridge.",
             'hero' => 'battersea',
         ],
         'surrey' => [

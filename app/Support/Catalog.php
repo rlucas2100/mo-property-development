@@ -23,6 +23,17 @@ final class Catalog
         'short_stay' => 'Short stays',
     ];
 
+    /** A whole home that also takes short stays (let_type "whole" with the flexible flag). */
+    public const FLEXIBLE = 'Monthly or short stays';
+
+    /** How a home is let, as the admin chooses it: the three kinds, with a whole home split in two. */
+    public const LET_CHOICES = [
+        'rooms' => 'Rooms to rent, room by room',
+        'whole' => 'Whole home, by the month',
+        'flexible' => 'Whole home, by the month or for short stays',
+        'short_stay' => 'Short stays only',
+    ];
+
     public const FURNISHED = [
         'furnished' => 'Furnished',
         'part' => 'Part furnished',
@@ -376,7 +387,7 @@ final class Catalog
 
         return [
             'propertyTypes' => $options(self::PROPERTY_TYPES),
-            'letTypes' => $options(self::LET_TYPES),
+            'letTypes' => $options(self::LET_CHOICES),
             'furnished' => $options(self::FURNISHED),
             'availability' => $options(self::AVAILABILITY),
             'roomTypes' => $options(self::ROOM_TYPES),

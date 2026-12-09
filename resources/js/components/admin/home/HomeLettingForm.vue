@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Rent or nightly prices, bills and availability. A home let by the room sets rent on each room instead. */
 import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import FormCheck from '@/components/admin/form/FormCheck.vue';
 import FormMoney from '@/components/admin/form/FormMoney.vue';
 import FormSelect from '@/components/admin/form/FormSelect.vue';
@@ -24,6 +25,11 @@ const form = useForm({
     available_from: h.available_from ?? '',
 });
 
+/* Short stays only, or a whole home that also takes them. */
+const nightly = computed(
+    () => props.home.let_type === 'short_stay' || props.home.flexible,
+);
+
 function submit(): void {
     form.transform((data) => clean(data)).put(update.url(h.slug), {
         preserveScroll: true,
@@ -39,10 +45,11 @@ function submit(): void {
             label="Rent a month"
             :error="form.errors.rent_pcm"
         />
-        <div
-            v-else-if="home.let_type === 'short_stay'"
-            class="grid gap-5 sm:grid-cols-3"
-        >
+        <p v-if="home.flexible" class="text-muted-foreground">
+            Short stays can be booked while it isn't let by the month. When
+            someone rents it by the month, set "Available?" to Let.
+        </p>
+        <div v-if="nightly" class="grid gap-5 sm:grid-cols-3">
             <FormMoney
                 v-model="form.nightly_from"
                 label="Price a night, from"
@@ -63,7 +70,7 @@ function submit(): void {
                 :error="form.errors.max_guests"
             />
         </div>
-        <p v-else class="text-muted-foreground">
+        <p v-if="home.let_type === 'rooms'" class="text-muted-foreground">
             Each room has its own rent. Set it in the Rooms section below.
         </p>
 

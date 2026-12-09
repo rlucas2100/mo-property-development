@@ -73,7 +73,9 @@ function standing(home: HomeMarketing): {
         label:
             home.letType === 'rooms'
                 ? `${plural(home.roomsOnMarket, 'room')} free`
-                : 'Free to let',
+                : home.flexible
+                  ? 'Free to let or book'
+                  : 'Free to let',
         tone: 'info',
     };
 }
@@ -242,7 +244,9 @@ function standing(home: HomeMarketing): {
                                 {{
                                     home.letType === 'short_stay'
                                         ? 'Bookings'
-                                        : 'New tenancies'
+                                        : home.flexible
+                                          ? 'Tenancies and bookings'
+                                          : 'New tenancies'
                                 }}
                             </dt>
                             <dd class="tabular font-semibold">
@@ -250,7 +254,9 @@ function standing(home: HomeMarketing): {
                                     count(
                                         home.letType === 'short_stay'
                                             ? home.bookings
-                                            : home.tenancies,
+                                            : home.flexible
+                                              ? home.tenancies + home.bookings
+                                              : home.tenancies,
                                     )
                                 }}
                             </dd>

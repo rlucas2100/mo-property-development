@@ -31,8 +31,8 @@ use Illuminate\Support\Str;
  * Thirteen months of made-up history for the Statistics page: website visits
  * (with the seasons a London rooms business really has: busy August and
  * September, a January bump, a quiet December), enquiries and viewings, a
- * room that changed hands, cottage stays, repairs and bills. Every row is
- * marked is_sample, so Admin > Settings removes it all with the rest of the
+ * room that changed hands, short stays at the cottage and Junction Flat,
+ * repairs and bills. Every row is marked is_sample, so Admin > Settings removes it all with the rest of the
  * sample data. Runs after SampleDataSeeder, and the numbers are the same
  * every time (a fixed random seed), apart from the dates moving with today.
  *
@@ -61,8 +61,8 @@ class AnalyticsDemoSeeder extends Seeder
             return;
         }
 
-        $this->homes = Property::query()->with(['rooms', 'area'])->whereIn('slug', ['junction-flat', 'park-flat', 'hill-house', 'surrey-hills-cottage'])->get()->keyBy('slug');
-        if ($this->homes->count() < 4) {
+        $this->homes = Property::query()->with(['rooms', 'area'])->whereIn('slug', SampleDataSeeder::HOMES)->get()->keyBy('slug');
+        if ($this->homes->count() < count(SampleDataSeeder::HOMES)) {
             $this->command?->warn('The statistics demo needs the starter homes: run the ContentSeeder first.');
 
             return;
@@ -86,6 +86,7 @@ class AnalyticsDemoSeeder extends Seeder
             $this->enquiriesAndViewings();
             $step('enquiries and viewings');
             $this->cottageStays();
+            $this->flatStays();
             $this->repairs();
             $this->bills();
             $step('stays, repairs and bills');
@@ -109,14 +110,14 @@ class AnalyticsDemoSeeder extends Seeder
     // ---------------------------------------------------------------- lettings
 
     /**
-     * Junction Flat Room 1 changed hands about a year ago (Chloe out, Leo in,
-     * from an enquiry through the website), and Leo has now given notice, so
-     * the room is advertised again.
+     * Ravenscourt Flat Room 1 changed hands about a year ago (Chloe out, Leo
+     * in, from an enquiry through the website), and Leo has now given notice,
+     * so the room is advertised again.
      */
     private function roomHistory(): void
     {
-        $junction = $this->homes['junction-flat'];
-        $room = $junction->rooms->firstWhere('slug', 'room-1');
+        $flat = $this->homes['ravenscourt-flat'];
+        $room = $flat->rooms->firstWhere('slug', 'room-1');
         if (! $room) {
             return;
         }
@@ -126,30 +127,30 @@ class AnalyticsDemoSeeder extends Seeder
         $leoEnds = ($room->available_from ? CarbonImmutable::parse($room->available_from) : $this->today->addMonthNoOverflow()->startOfMonth()->addDays(8))->subDay();
         $leoNotice = $this->today->subDays(25);
 
-        $this->advertised[] = [$chloeEnds->subDays(45), $leoStarts->subDay(), 'junction-flat/room-1'];
-        $this->advertised[] = [$leoNotice, $this->today, 'junction-flat/room-1'];
+        $this->advertised[] = [$chloeEnds->subDays(45), $leoStarts->subDay(), 'ravenscourt-flat/room-1'];
+        $this->advertised[] = [$leoNotice, $this->today, 'ravenscourt-flat/room-1'];
         $this->advertised[] = [$this->today->subDays(2), $this->today, 'park-flat/room-2'];
 
         // Chloe: in before the year began, so only her last few months show.
         $chloeStarts = $chloeEnds->startOfMonth()->subMonthsNoOverflow(14);
         $chloe = $this->tenancy(
             ['first_name' => 'Chloe', 'last_name' => 'Bennett', 'phone' => '07700 900611', 'email' => 'chloe.bennett@example.com', 'right_to_rent_checked_on' => $chloeStarts->subDays(8)->toDateString(), 'notes' => 'Moved out to buy a flat with her partner. [demo]'],
-            ['property_id' => $junction->id, 'room_id' => $room->id, 'starts_on' => $chloeStarts->toDateString(), 'ends_on' => $chloeEnds->toDateString(), 'status' => 'ended', 'rent_amount' => 90000, 'rent_due_day' => 1, 'deposit_amount' => 103800, 'deposit_scheme' => 'dps', 'deposit_reference' => 'DPS-SAMPLE-1210', 'notes' => 'Left the room in good order. Deposit returned in full. [demo]'],
+            ['property_id' => $flat->id, 'room_id' => $room->id, 'starts_on' => $chloeStarts->toDateString(), 'ends_on' => $chloeEnds->toDateString(), 'status' => 'ended', 'rent_amount' => 95000, 'rent_due_day' => 1, 'deposit_amount' => 109600, 'deposit_scheme' => 'dps', 'deposit_reference' => 'DPS-SAMPLE-1210', 'notes' => 'Left the room in good order. Deposit returned in full. [demo]'],
         );
         $this->payRent($chloe);
 
         // Leo: found the room through SpareRoom and the website, viewed, moved in.
         $enquiryAt = $chloeEnds->subDays(31)->setTime(20, 14);
         $enquiry = Enquiry::query()->create([
-            'type' => 'rent', 'property_id' => $junction->id, 'room_id' => $room->id,
+            'type' => 'rent', 'property_id' => $flat->id, 'room_id' => $room->id,
             'name' => 'Leo Martins', 'email' => 'leo.martins@example.com', 'phone' => '07700 900612',
-            'message' => "Hi, I'm starting a job at a design studio in Battersea in January. Is Room 1 still free from early January? I'd love to see it.",
+            'message' => "Hi, I'm starting a job at a design studio in Hammersmith in January. Is Room 1 still free from early January? I'd love to see it.",
             'move_in_on' => $leoStarts->toDateString(), 'status' => 'closed', 'notes' => 'Became the tenant.',
             'created_at' => $enquiryAt, 'updated_at' => $leoStarts, 'is_sample' => true,
         ]);
         $this->attribute($enquiry, 'listing', 'spareroom.co.uk');
         Viewing::query()->create([
-            'enquiry_id' => $enquiry->id, 'property_id' => $junction->id, 'room_id' => $room->id,
+            'enquiry_id' => $enquiry->id, 'property_id' => $flat->id, 'room_id' => $room->id,
             'name' => 'Leo Martins', 'phone' => '07700 900612', 'email' => 'leo.martins@example.com',
             'starts_at' => $enquiryAt->addDays(3)->setTime(18, 30), 'minutes' => 20, 'status' => 'done',
             'notes' => 'Liked the light. Asked about the broadband speed.', 'created_at' => $enquiryAt->addDay(), 'updated_at' => $enquiryAt->addDays(3), 'is_sample' => true,
@@ -157,7 +158,7 @@ class AnalyticsDemoSeeder extends Seeder
 
         $leo = $this->tenancy(
             ['first_name' => 'Leo', 'last_name' => 'Martins', 'phone' => '07700 900612', 'email' => 'leo.martins@example.com', 'emergency_name' => 'Ana Martins (mum)', 'emergency_phone' => '07700 900613', 'right_to_rent_checked_on' => $leoStarts->subDays(6)->toDateString(), 'notes' => 'Graphic designer. [demo]'],
-            ['property_id' => $junction->id, 'room_id' => $room->id, 'enquiry_id' => $enquiry->id, 'starts_on' => $leoStarts->toDateString(), 'ends_on' => $leoEnds->toDateString(), 'status' => 'ending', 'notice_received_on' => $leoNotice->toDateString(), 'rent_amount' => 92500, 'rent_due_day' => 10, 'deposit_amount' => 106700, 'deposit_received_on' => $leoStarts->subDays(5)->toDateString(), 'deposit_scheme' => 'tds', 'deposit_reference' => 'TDS-SAMPLE-3307', 'deposit_protected_on' => $leoStarts->addDays(6)->toDateString(), 'prescribed_info_served_on' => $leoStarts->addDays(6)->toDateString(), 'info_sheet_served_on' => $leoStarts->toDateString(), 'gas_cert_served_on' => $leoStarts->toDateString(), 'eicr_served_on' => $leoStarts->toDateString(), 'epc_served_on' => $leoStarts->toDateString(), 'notes' => 'Moving to Manchester for work. Flexible about the exact leaving date. [demo]'],
+            ['property_id' => $flat->id, 'room_id' => $room->id, 'enquiry_id' => $enquiry->id, 'starts_on' => $leoStarts->toDateString(), 'ends_on' => $leoEnds->toDateString(), 'status' => 'ending', 'notice_received_on' => $leoNotice->toDateString(), 'rent_amount' => 100000, 'rent_due_day' => 10, 'deposit_amount' => 115300, 'deposit_received_on' => $leoStarts->subDays(5)->toDateString(), 'deposit_scheme' => 'tds', 'deposit_reference' => 'TDS-SAMPLE-3307', 'deposit_protected_on' => $leoStarts->addDays(6)->toDateString(), 'prescribed_info_served_on' => $leoStarts->addDays(6)->toDateString(), 'info_sheet_served_on' => $leoStarts->toDateString(), 'gas_cert_served_on' => $leoStarts->toDateString(), 'eicr_served_on' => $leoStarts->toDateString(), 'epc_served_on' => $leoStarts->toDateString(), 'notes' => 'Moving to Manchester for work. Flexible about the exact leaving date. [demo]'],
         );
         $leo->issuePortalToken();
         $this->payRent($leo, lateEvery: 5);
@@ -201,8 +202,9 @@ class AnalyticsDemoSeeder extends Seeder
     {
         $general = [
             ['hill-house', 'Does Hill House come up for rent often? We are a family of four looking near Clapham Common.'],
-            ['junction-flat', 'Do you have any rooms coming up in the new year? I work at St George\'s and need something near the station.'],
+            ['ravenscourt-flat', 'Do you have any rooms coming up in the new year? I work at Charing Cross Hospital and need something nearby.'],
             ['park-flat', 'Are couples allowed in the rooms at Park Flat?'],
+            ['junction-flat', 'Could we rent Junction Flat for two or three months while our house is being renovated?'],
             [null, 'Is there anywhere to leave a bike at the Clapham flats?'],
             ['hill-house', 'Is the house near a primary school, and is there a garden?'],
             [null, 'Do you accept guarantors for people starting a new job?'],
@@ -235,7 +237,7 @@ class AnalyticsDemoSeeder extends Seeder
         $jobs = ['a nurse at St Thomas\'', 'a junior doctor', 'a primary school teacher', 'a software developer', 'a chef', 'an accountant', 'a physiotherapist', 'a civil engineer', 'a paramedic', 'a PhD student at Imperial', 'a barista and part-time student', 'a lawyer'];
         $texts = [
             fn () => 'Hi, is '.$room->name.' still available? I\'m '.$jobs[mt_rand(0, count($jobs) - 1)].' and would like to move in around '.$advertEnds->addDays(mt_rand(1, 20))->format('j F').'.',
-            fn () => 'Hello, I saw the room on SpareRoom. Could I come and see it this week? I work near Clapham Junction.',
+            fn () => 'Hello, I saw the room on SpareRoom. Could I come and see it this week? I work nearby.',
             fn () => 'Hi there, I\'m moving to London for work. Is the room still free, and are bills included in the rent?',
             fn () => 'Is '.$room->name.' available from '.$advertEnds->addDays(mt_rand(1, 14))->format('j F').'? I\'m quiet, a non-smoker and work full time.',
             fn () => 'Hi, could you tell me a bit about the other people in the flat? I\'d like to view '.$room->name.'.',
@@ -401,6 +403,114 @@ class AnalyticsDemoSeeder extends Seeder
         }
     }
 
+    /**
+     * Junction Flat, rented by the month or booked for short stays: stays of
+     * three nights or more, busiest in summer and at Christmas, never more
+     * than 80 nights in a calendar year (counting the main sample data's
+     * stays near today), so it stays under London's 90-night limit.
+     */
+    private function flatStays(): void
+    {
+        $flat = $this->homes['junction-flat'];
+        $until = $this->today->subDays(50);   // the main sample data has the stays after this
+        $cleaner = Contact::query()->where('is_sample', true)->where('company', 'Clean Sweep SW11')->first();
+        $cap = 80;
+        $rows = ['payments' => [], 'expenses' => []];
+
+        $nights = [];   // nights booked in each calendar year
+        foreach (Booking::query()->where('property_id', $flat->id)->where('status', 'confirmed')->get(['check_in', 'check_out']) as $b) {
+            for ($d = CarbonImmutable::parse($b->check_in); $d->lt(CarbonImmutable::parse($b->check_out)); $d = $d->addDay()) {
+                $nights[$d->year] = ($nights[$d->year] ?? 0) + 1;
+            }
+        }
+
+        $free = $this->start;
+        for ($in = $this->start->next(CarbonImmutable::THURSDAY); $in->lt($until); $in = $in->addDays(mt_rand(4, 11))) {
+            $summer = in_array($in->month, [7, 8], true);
+            $chance = match (true) {
+                $summer => 0.75,
+                in_array($in->month, [5, 6, 9], true) => 0.55,
+                $in->month === 4, $in->month === 12 && $in->day >= 18 => 0.5,
+                default => 0.22,
+            };
+            if ($in->lt($free) || ! $this->chance($chance)) {
+                continue;
+            }
+
+            $stay = mt_rand(3, $summer ? 7 : 5);
+            $out = $in->addDays($stay);
+            if ($out->gte($until)) {
+                break;
+            }
+            $byYear = [];
+            for ($d = $in; $d->lt($out); $d = $d->addDay()) {
+                $byYear[$d->year] = ($byYear[$d->year] ?? 0) + 1;
+            }
+            foreach ($byYear as $year => $n) {
+                if (($nights[$year] ?? 0) + $n > $cap) {
+                    continue 2;
+                }
+            }
+            foreach ($byYear as $year => $n) {
+                $nights[$year] = ($nights[$year] ?? 0) + $n;
+            }
+            $free = $out->addDay();   // a day to clean and change the linen
+
+            $platform = $this->pick(['airbnb' => 60, 'direct' => 22, 'booking' => 18]);
+            $nightly = (match (true) {
+                in_array($in->month, [6, 7, 8], true) => 25500,
+                $in->month === 12 => 24000,
+                in_array($in->month, [4, 5, 9], true) => 23000,
+                default => 21000,
+            }) + mt_rand(-10, 10) * 100;
+            $total = $stay * $nightly + 6500;
+            $payout = match ($platform) {
+                'airbnb' => (int) round($total * 0.85),
+                'booking' => (int) round($total * 0.83),
+                default => $total,
+            };
+            [$first, $last] = $this->person();
+            $bookedAt = $in->subDays(mt_rand(10, 50))->setTime(mt_rand(9, 22), mt_rand(0, 59));
+            $guests = mt_rand(2, 5);
+
+            if ($platform === 'direct') {
+                $this->enquiry($bookedAt->subDays(mt_rand(1, 3)), 'short_stay', $flat, null,
+                    'Hello, is the flat free from '.$in->format('j F').' for '.$stay.' nights? There would be '.$guests.' of us.',
+                    stay: ['in' => $in->toDateString(), 'out' => $out->toDateString(), 'guests' => $guests]);
+            }
+
+            $booking = Booking::query()->create([
+                'property_id' => $flat->id, 'platform' => $platform, 'status' => 'confirmed',
+                'guest_name' => match ($platform) {
+                    'airbnb' => $first.' (Airbnb)',
+                    'booking' => 'Booking.com guest',
+                    default => $first.' '.$last,
+                },
+                'guests' => $guests, 'check_in' => $in->toDateString(), 'check_out' => $out->toDateString(),
+                'total_amount' => $total, 'payout_amount' => $payout, 'cleaning_fee' => 6500, 'cleaned' => true,
+                'created_at' => $bookedAt, 'updated_at' => $bookedAt, 'is_sample' => true,
+            ]);
+
+            $rows['payments'][] = ['booking_id' => $booking->id, 'amount' => $payout,
+                'paid_on' => ($platform === 'direct' ? $bookedAt->addDays(2)->startOfDay() : $in->addDay())->toDateString(),
+                'method' => $platform === 'direct' ? 'bank' : 'platform', 'reference' => $platform === 'direct' ? strtoupper($last).' STAY' : ($platform === 'booking' ? 'Booking.com payout' : 'Airbnb payout'),
+                'is_sample' => true, 'created_at' => now(), 'updated_at' => now()];
+            $rows['expenses'][] = ['property_id' => $flat->id, 'contact_id' => $cleaner?->id, 'category' => 'cleaning', 'description' => 'Changeover clean',
+                'supplier' => $cleaner?->company ?? 'Cleaner', 'amount' => 6500, 'paid_on' => $out->toDateString(), 'is_sample' => true, 'created_at' => now(), 'updated_at' => now()];
+            if ($platform !== 'direct') {
+                $rows['expenses'][] = ['property_id' => $flat->id, 'contact_id' => null, 'category' => 'platform_fees', 'description' => ($platform === 'airbnb' ? 'Airbnb' : 'Booking.com').' fee for '.$in->format('j M').' stay',
+                    'supplier' => $platform === 'airbnb' ? 'Airbnb' : 'Booking.com', 'amount' => $total - $payout, 'paid_on' => $in->addDay()->toDateString(), 'is_sample' => true, 'created_at' => now(), 'updated_at' => now()];
+            }
+        }
+
+        foreach (array_chunk($rows['payments'], 200) as $chunk) {
+            Payment::query()->insert($chunk);
+        }
+        foreach (array_chunk($rows['expenses'], 200) as $chunk) {
+            Expense::query()->insert($chunk);
+        }
+    }
+
     // ---------------------------------------------------------------- repairs
 
     /** About three or four repairs and complaints a month, with the seasons: boilers and mould in winter, mice in autumn, wasps in summer. */
@@ -408,8 +518,9 @@ class AnalyticsDemoSeeder extends Seeder
     {
         $templates = self::issueTemplates();
         $tenants = [
-            'junction-flat' => ['room-2' => 'Priya', 'room-3' => 'Marcus', 'room-1' => 'Leo'],
+            'ravenscourt-flat' => ['room-2' => 'Priya', 'room-1' => 'Leo'],
             'park-flat' => ['room-1' => 'Jess', 'room-2' => 'Tom'],
+            'junction-flat' => [null => 'A guest'],
             'hill-house' => [null => 'Sarah'],
             'surrey-hills-cottage' => [null => 'A guest'],
         ];
@@ -479,12 +590,13 @@ class AnalyticsDemoSeeder extends Seeder
         $autumn = [9 => 1.8, 10 => 2.4, 11 => 2.0, 5 => 0.5, 6 => 0.4, 7 => 0.4];
         $summer = [1 => 0, 2 => 0, 3 => 0, 4 => 0.2, 5 => 1, 6 => 2, 7 => 3, 8 => 3, 9 => 1.5, 10 => 0, 11 => 0, 12 => 0];
         $windy = [10 => 1.6, 11 => 2, 12 => 2, 1 => 2, 2 => 1.8, 5 => 0.4, 6 => 0.3, 7 => 0.3, 8 => 0.3];
-        $shared = ['junction-flat' => 40, 'park-flat' => 30, 'hill-house' => 20, 'surrey-hills-cottage' => 10];
-        $flats = ['junction-flat' => 55, 'park-flat' => 45];
+        $shared = ['junction-flat' => 20, 'park-flat' => 25, 'ravenscourt-flat' => 25, 'hill-house' => 20, 'surrey-hills-cottage' => 10];
+        $flats = ['junction-flat' => 30, 'park-flat' => 35, 'ravenscourt-flat' => 35];
+        $sharers = ['park-flat' => 50, 'ravenscourt-flat' => 50];   // complaints about housemates
         $houses = ['hill-house' => 70, 'surrey-hills-cottage' => 30];
 
         $r = fn (string $category, string $title, string $text, string $work, string $priority, ?string $trade, ?array $cost, array $fix, array $homes, float $weight = 1.0, array $season = [], bool $hazard = false, ?string $where = null, bool $replace = false) => compact('category', 'title', 'text', 'work', 'priority', 'trade', 'cost', 'fix', 'homes', 'weight', 'season', 'hazard', 'where', 'replace') + ['kind' => 'repair'];
-        $c = fn (string $category, string $title, string $text, string $priority, float $weight = 1.0) => ['kind' => 'complaint', 'category' => $category, 'title' => $title, 'text' => $text, 'work' => '', 'priority' => $priority, 'trade' => null, 'cost' => null, 'fix' => [1, 9], 'homes' => $flats, 'weight' => $weight, 'season' => [], 'hazard' => false, 'where' => 'Shared areas'];
+        $c = fn (string $category, string $title, string $text, string $priority, float $weight = 1.0) => ['kind' => 'complaint', 'category' => $category, 'title' => $title, 'text' => $text, 'work' => '', 'priority' => $priority, 'trade' => null, 'cost' => null, 'fix' => [1, 9], 'homes' => $sharers, 'weight' => $weight, 'season' => [], 'hazard' => false, 'where' => 'Shared areas'];
 
         return [
             $r('plumbing', 'Kitchen tap dripping', 'The kitchen tap won\'t stop dripping, even when it\'s turned off hard.', 'New tap cartridge', 'routine', 'plumber', [70, 140], [2, 9], $shared, 1.2, [], false, 'Kitchen'),
@@ -544,10 +656,12 @@ class AnalyticsDemoSeeder extends Seeder
             $councilRise = $month->month >= 4 ? 1.0 : 0.95;
 
             // The shared flats' tenants pay their own bills; the owner pays the council tax.
-            foreach (['junction-flat' => 9600, 'park-flat' => 8400] as $slug => $council) {
-                $add($slug, 'council_tax', 'Council tax', 'Wandsworth Council', (int) round($council * $councilRise), $on);
+            foreach (['park-flat' => [8400, 'Wandsworth Council'], 'ravenscourt-flat' => [11100, 'Hammersmith and Fulham Council']] as $slug => [$council, $by]) {
+                $add($slug, 'council_tax', 'Council tax', $by, (int) round($council * $councilRise), $on);
                 $add($slug, 'cleaning', 'Cleaner for the shared kitchen and bathroom', 'Sample Cleaning', 6000, $month->addDays(14));
             }
+            // Junction Flat takes short stays, so the owner pays its council tax.
+            $add('junction-flat', 'council_tax', 'Council tax', 'Wandsworth Council', (int) round(9600 * $councilRise), $on);
             $add('surrey-hills-cottage', 'utilities', 'Gas, electricity and water', 'Sample Energy', (int) round(11000 * $energy / 100) * 100, $on);
             $add('surrey-hills-cottage', 'utilities', 'Broadband and TV', 'Sample Broadband', 4200, $on);
 
@@ -557,8 +671,21 @@ class AnalyticsDemoSeeder extends Seeder
             }
         }
 
+        // Junction Flat's own bills, every month (its guests' stays include them).
+        for ($m = 0; $m <= 13; $m++) {
+            $month = $this->today->subMonthsNoOverflow($m)->startOfMonth();
+            $energy = match (true) {
+                in_array($month->month, [12, 1, 2], true) => 1.45,
+                in_array($month->month, [11, 3], true) => 1.2,
+                in_array($month->month, [6, 7, 8], true) => 0.7,
+                default => 0.95,
+            };
+            $add('junction-flat', 'utilities', 'Gas, electricity and water', 'Sample Energy', (int) round(13000 * $energy / 100) * 100, $month->addDays(6));
+            $add('junction-flat', 'utilities', 'Broadband', 'Sample Broadband', 3500, $month->addDays(6));
+        }
+
         foreach ($this->advertised as [$from, , $where]) {
-            $add(explode('/', $where)[0], 'advertising', 'SpareRoom bold advert for '.str_replace(['junction-flat/', 'park-flat/', 'room-'], ['', '', 'Room '], $where), 'SpareRoom', 3900, $from);
+            $add(explode('/', $where)[0], 'advertising', 'SpareRoom bold advert for '.str_replace(['ravenscourt-flat/', 'park-flat/', 'room-'], ['', '', 'Room '], $where), 'SpareRoom', 3900, $from);
         }
 
         foreach (array_chunk($rows, 200) as $chunk) {
@@ -759,7 +886,10 @@ class AnalyticsDemoSeeder extends Seeder
     {
         $stayBoost = in_array($month, [4, 5, 6, 7, 8], true) ? 1.6 : ($month === 12 ? 1.3 : 0.8);
 
-        if ($referrer === 'airbnb.co.uk' || $referrer === 'tripadvisor.co.uk') {
+        if ($referrer === 'airbnb.co.uk') {
+            return $c['properties'][$this->pick(['surrey-hills-cottage' => 55, 'junction-flat' => 45])];
+        }
+        if ($referrer === 'tripadvisor.co.uk') {
             return $c['properties']['surrey-hills-cottage'];
         }
         if ($channel === 'listing' || $channel === 'campaign') {
@@ -767,7 +897,7 @@ class AnalyticsDemoSeeder extends Seeder
                 return $c['rooms'][$open[array_rand($open)]];
             }
 
-            return $c['properties'][$this->pick(['junction-flat' => 50, 'park-flat' => 40, 'hill-house' => 10])];
+            return $c['properties'][$this->pick(['park-flat' => 35, 'ravenscourt-flat' => 30, 'junction-flat' => 25, 'hill-house' => 10])];
         }
 
         $choice = $this->pick(match ($channel) {
@@ -777,10 +907,10 @@ class AnalyticsDemoSeeder extends Seeder
             'email' => ['enquire' => 28, 'property' => 46, 'home' => 26],
             default => ['home' => 55, 'property' => 35, 'area' => 10],
         });
-        $junctionBoost = $open && str_starts_with($open[0], 'junction') ? 1.6 : 1.0;
+        $roomBoost = $open && str_starts_with($open[0], 'ravenscourt') ? 1.6 : 1.0;
 
         return match ($choice) {
-            'property' => $c['properties'][$this->pick(['junction-flat' => 34 * $junctionBoost, 'park-flat' => 26, 'hill-house' => 17, 'surrey-hills-cottage' => 23 * $stayBoost])],
+            'property' => $c['properties'][$this->pick(['junction-flat' => 26 * $stayBoost, 'park-flat' => 20, 'ravenscourt-flat' => 18 * $roomBoost, 'hill-house' => 14, 'surrey-hills-cottage' => 22 * $stayBoost])],
             'room' => $c['rooms'][$this->roomChoice($c, $open)],
             'area' => $c['areas'] ? $c['areas'][array_rand($c['areas'])] : $c['home'],
             'region' => $this->chance(0.68) ? $c['london'] : $c['surrey'],
@@ -801,7 +931,7 @@ class AnalyticsDemoSeeder extends Seeder
         $choice = match (true) {
             $page['route'] === 'home' => $this->pick(['homes' => 38, 'property' => 34, 'region' => 9, 'stays' => 7, 'about' => 7, 'tenants' => 5]),
             $page['route'] === 'properties.index' => $this->pick(['property' => 82, 'stays' => 8, 'home' => 10]),
-            $page['route'] === 'short-stays' => $this->pick(['cottage' => 85, 'home' => 15]),
+            $page['route'] === 'short-stays' => $this->pick(['cottage' => 50, 'flat' => 38, 'home' => 12]),
             $page['route'] === 'london' || $page['route'] === 'surrey' => $this->pick(['area' => 50, 'property' => 40, 'homes' => 10]),
             $page['kind'] === 'area' => $this->pick(['property' => 55, 'region' => 20, 'homes' => 25]),
             $page['kind'] === 'home' && ($page['rooms'] ?? false) => $this->pick(['room' => 56, 'enquire' => 12, 'area' => 10, 'homes' => 22]),
@@ -812,8 +942,9 @@ class AnalyticsDemoSeeder extends Seeder
         };
 
         return match ($choice) {
-            'property' => $c['properties'][$this->pick(['junction-flat' => 34, 'park-flat' => 27, 'hill-house' => 17, 'surrey-hills-cottage' => 22])],
+            'property' => $c['properties'][$this->pick(['junction-flat' => 26, 'park-flat' => 21, 'ravenscourt-flat' => 18, 'hill-house' => 14, 'surrey-hills-cottage' => 21])],
             'cottage' => $c['properties']['surrey-hills-cottage'],
+            'flat' => $c['properties']['junction-flat'],
             'room', 'sibling' => $home ? $c['rooms'][$this->roomChoice($c, $open, $home)] : $c['homes'],
             'parent' => $home ? $c['properties'][$home] : $c['homes'],
             'enquire' => $c['enquireFor'][$listing] ?? $c['enquire'],
@@ -952,7 +1083,8 @@ class AnalyticsDemoSeeder extends Seeder
             }
         }
 
-        return Contact::query()->where('is_sample', true)->whereNotNull('trade')->get()->keyBy('trade')->all();
+        // One contact per trade. Of the two cleaners, the cottage's (added first) is "cleaner"; Junction Flat's is found by name.
+        return Contact::query()->where('is_sample', true)->whereNotNull('trade')->orderByDesc('id')->get()->keyBy('trade')->all();
     }
 
     /** A made-up name: [first, last]. */

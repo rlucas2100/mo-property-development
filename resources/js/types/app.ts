@@ -97,6 +97,12 @@ export type PropertyCard = {
     area: { name: string; url: string } | null;
     letType: 'rooms' | 'whole' | 'short_stay';
     letTypeLabel: string;
+    /* A whole home that can also be booked for short stays. */
+    flexible: boolean;
+    /* Short stays can be booked now (not while it's let by the month). */
+    shortStays: boolean;
+    /* The nightly price of a flexible home, like "£220". */
+    nightly: { amount: number; label: string } | null;
     propertyType: string;
     bedrooms: number | null;
     bathrooms: number | null;

@@ -13,7 +13,9 @@ Live address, once uploaded: https://www.ryanlucas.co.uk/mohit
 
 ### The public website
 
-- Homes and rooms with photos, virtual tours, monthly prices and availability.
+- Homes and rooms with photos, virtual tours, prices and availability. A home
+  can be let room by room, as a whole by the month, for short stays, or both
+  by the month and for short stays.
 - London and Surrey area pages with maps, transport links and places nearby.
 - Enquiries, viewing requests and short-stay requests, with spam filtering.
 - Search-engine friendly addresses, structured data and a sitemap. Search

@@ -76,23 +76,33 @@ withDefaults(
                     Sleeps {{ home.maxGuests }}
                 </li>
             </ul>
-            <p
-                v-if="home.price"
-                class="mt-auto flex flex-wrap items-baseline gap-x-1.5 border-t border-border pt-4"
-            >
-                <span
-                    class="text-lg font-semibold text-tyrian-800 dark:text-white"
-                    >{{ home.price.label }}</span
+            <div v-if="home.price" class="mt-auto border-t border-border pt-4">
+                <p class="flex flex-wrap items-baseline gap-x-1.5">
+                    <span
+                        class="text-lg font-semibold text-tyrian-800 dark:text-white"
+                        >{{ home.price.label }}</span
+                    >
+                    <span class="text-sm text-muted-foreground"
+                        >{{ home.price.per
+                        }}<template v-if="home.billsIncluded"
+                            >, bills included</template
+                        ><template v-else-if="home.letType !== 'short_stay'"
+                            >, plus bills</template
+                        ></span
+                    >
+                </p>
+                <p
+                    v-if="home.nightly && home.shortStays"
+                    class="mt-1 text-sm text-muted-foreground"
                 >
-                <span class="text-sm text-muted-foreground"
-                    >{{ home.price.per
-                    }}<template v-if="home.billsIncluded"
-                        >, bills included</template
-                    ><template v-else-if="home.letType !== 'short_stay'"
-                        >, plus bills</template
-                    ></span
-                >
-            </p>
+                    Short stays from
+                    <span
+                        class="font-semibold text-tyrian-800 dark:text-white"
+                        >{{ home.nightly.label }}</span
+                    >
+                    a night
+                </p>
+            </div>
         </div>
     </article>
 </template>

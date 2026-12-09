@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { Check, MapPin, TrainFront } from '@lucide/vue';
+import { Check, House, MapPin, Moon, TrainFront } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import Prose from '@/components/Prose.vue';
 import ReadAloudButton from '@/components/ReadAloudButton.vue';
@@ -63,6 +63,8 @@ const props = defineProps<{
 
 const focused = ref<number | null>(null);
 const shortStay = computed(() => props.home.letType === 'short_stay');
+/* A whole home to rent by the month or book for short stays. */
+const flexible = computed(() => props.home.flexible);
 const enquireUrl = (type: string) =>
     enquire.url({ query: { type, home: props.home.slug } });
 
@@ -71,10 +73,30 @@ const primary = computed(() =>
         ? { label: 'Check dates and book', href: enquireUrl('short_stay') }
         : { label: 'Book a viewing', href: enquireUrl('viewing') },
 );
-const secondary = computed(() =>
-    shortStay.value
-        ? null
-        : { label: 'Ask a question', href: enquireUrl('rent') },
+const secondary = computed(() => {
+    if (shortStay.value) {
+        return null;
+    }
+
+    return props.home.shortStays
+        ? {
+              label: 'Check dates for a short stay',
+              href: enquireUrl('short_stay'),
+          }
+        : { label: 'Ask a question', href: enquireUrl('rent') };
+});
+const cardNotes = computed(() => [
+    props.home.minNights && (shortStay.value || props.home.shortStays)
+        ? `${flexible.value ? 'Short stays' : 'Stays'} of ${props.home.minNights} nights or more`
+        : null,
+    props.home.deposit
+        ? `Deposit ${money(props.home.deposit)}${flexible.value ? ' when rented by the month' : ''}, protected in a government scheme`
+        : null,
+]);
+const monthlyLine = computed(() =>
+    props.home.price
+        ? `${props.home.price.label} a month, ${props.home.billsIncluded ? 'bills included' : 'plus bills'}`
+        : null,
 );
 const facts = computed(() => [
     { label: 'Type of home', value: props.home.propertyType },
@@ -108,8 +130,10 @@ const facts = computed(() => [
     { label: 'Council tax band', value: props.home.councilTaxBand },
     { label: 'Energy rating (EPC)', value: props.home.epcRating },
     {
-        label: 'Shortest stay',
-        value: props.home.minNights ? `${props.home.minNights} nights` : null,
+        label: flexible.value ? 'Short stays' : 'Shortest stay',
+        value: props.home.minNights
+            ? `${props.home.minNights} nights${flexible.value ? ' or more' : ''}`
+            : null,
     },
     {
         label: 'Deposit',
@@ -212,6 +236,61 @@ const readText = computed(() =>
                         }}</strong>
                         {{ home.billsNote }}
                     </p>
+                </section>
+
+                <section v-if="flexible" aria-labelledby="ways-title">
+                    <SectionTitle id="ways-title"
+                        >Two ways to stay</SectionTitle
+                    >
+                    <ul class="mt-6 grid gap-4 sm:grid-cols-2">
+                        <li
+                            class="rounded-2xl border border-border bg-card p-5"
+                        >
+                            <h3
+                                class="flex items-center gap-2.5 text-lg font-semibold"
+                            >
+                                <House
+                                    class="size-5 shrink-0 text-gold-600"
+                                    aria-hidden="true"
+                                />
+                                Rent it by the month
+                            </h3>
+                            <p class="mt-2 text-muted-foreground">
+                                A normal tenancy that runs month to
+                                month<template v-if="monthlyLine"
+                                    >, for {{ monthlyLine }}</template
+                                >. When you want to leave, give two months'
+                                notice.
+                            </p>
+                        </li>
+                        <li
+                            class="rounded-2xl border border-border bg-card p-5"
+                        >
+                            <h3
+                                class="flex items-center gap-2.5 text-lg font-semibold"
+                            >
+                                <Moon
+                                    class="size-5 shrink-0 text-gold-600"
+                                    aria-hidden="true"
+                                />
+                                Book a short stay
+                            </h3>
+                            <p class="mt-2 text-muted-foreground">
+                                Stay for a few nights or a few weeks<template
+                                    v-if="home.nightly"
+                                    >, from {{ home.nightly.label }} a
+                                    night</template
+                                ><template v-if="home.minNights"
+                                    >, for {{ home.minNights }} nights or
+                                    more</template
+                                >. Bills, Wi-Fi, bed linen and towels are
+                                included.
+                            </p>
+                            <p v-if="!home.shortStays" class="mt-2 font-medium">
+                                Not at the moment: it's let by the month.
+                            </p>
+                        </li>
+                    </ul>
                 </section>
 
                 <section v-if="rooms.length" aria-labelledby="rooms-title">
@@ -354,14 +433,12 @@ const readText = computed(() =>
                               ? null
                               : 'extra'
                     "
-                    :notes="[
-                        home.minNights
-                            ? `Stays of ${home.minNights} nights or more`
-                            : null,
-                        home.deposit
-                            ? `Deposit ${money(home.deposit)}, protected in a government scheme`
-                            : null,
-                    ]"
+                    :also="
+                        home.nightly && home.shortStays
+                            ? `Or book it for a short stay, from ${home.nightly.label} a night.`
+                            : null
+                    "
+                    :notes="cardNotes"
                     :primary="primary"
                     :secondary="secondary"
                 />

@@ -87,6 +87,8 @@ export type HomeMarketing = {
     area: string | null;
     region: string | null;
     letType: string;
+    /* A whole home that also takes short stays. */
+    flexible: boolean;
     letTypeLabel: string;
     price: string | null;
     published: boolean;

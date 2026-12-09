@@ -69,17 +69,29 @@ const catalogue = computed(() =>
     Object.fromEntries(props.options.compliance.map((c) => [c.value, c])),
 );
 
+/* Short stays only, or a whole home that also takes them: nightly prices and an Airbnb calendar. */
+const takesShortStays = computed(
+    () => props.home?.let_type === 'short_stay' || !!props.home?.flexible,
+);
+const lettingTitle = computed(() =>
+    props.home?.let_type === 'short_stay'
+        ? 'Prices'
+        : props.home?.flexible
+          ? 'Rent and prices'
+          : 'Rent',
+);
+
 const sections = computed(() => {
     const letType = props.home?.let_type;
 
     return [
         { id: 'basics', label: 'The basics' },
-        { id: 'letting', label: letType === 'short_stay' ? 'Prices' : 'Rent' },
+        { id: 'letting', label: lettingTitle.value },
         { id: 'address', label: 'Address and map' },
         { id: 'listing', label: 'On the website' },
         ...(letType === 'rooms' ? [{ id: 'rooms', label: 'Rooms' }] : []),
         { id: 'photos', label: 'Photos' },
-        ...(letType === 'short_stay'
+        ...(takesShortStays.value
             ? [{ id: 'calendar', label: 'Airbnb calendar' }]
             : []),
         { id: 'certificates', label: 'Certificates' },
@@ -170,12 +182,22 @@ const sections = computed(() => {
                     />
                 </Panel>
 
-                <Panel
-                    id="letting"
-                    :title="home.let_type === 'short_stay' ? 'Prices' : 'Rent'"
-                    class="scroll-mt-20"
-                >
+                <Panel id="letting" :title="lettingTitle" class="scroll-mt-20">
                     <HomeLettingForm :home="home" :options="options" />
+                    <p
+                        v-if="home.hiddenRooms"
+                        class="mt-5 rounded-lg border border-border bg-muted/40 p-4 text-[0.95rem]"
+                    >
+                        {{
+                            home.hiddenRooms === 1
+                                ? 'This home has 1 room'
+                                : `This home has ${home.hiddenRooms} rooms`
+                        }}
+                        from when it was let room by room. They're kept, with
+                        their history, but hidden from the website while it's
+                        let as a whole. Choose "Rooms to rent" under The basics
+                        to let them again.
+                    </p>
                 </Panel>
 
                 <Panel
@@ -249,7 +271,7 @@ const sections = computed(() => {
                 </Panel>
 
                 <Panel
-                    v-if="home.let_type === 'short_stay'"
+                    v-if="takesShortStays"
                     id="calendar"
                     title="Airbnb calendar"
                     class="scroll-mt-20"

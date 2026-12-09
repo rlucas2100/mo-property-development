@@ -27,7 +27,10 @@ const h = props.home;
 const form = useForm({
     name: h.name,
     property_type: h.property_type,
-    let_type: h.let_type,
+    // "flexible": a whole home that also takes short stays.
+    let_type: (h.let_type === 'whole' && h.flexible
+        ? 'flexible'
+        : h.let_type) as string,
     area_id: h.area_id,
     building: h.building ?? '',
     bedrooms: h.bedrooms,

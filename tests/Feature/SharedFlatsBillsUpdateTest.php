@@ -18,7 +18,7 @@ function billsUpdate(): object
     return require database_path('migrations/2026_12_07_150001_bills_not_included_at_the_shared_flats.php');
 }
 
-/** Put a flat back the way the site's first version wrote it. */
+/** Put a flat back the way the site's first version wrote it (both flats were let room by room then). */
 function wordAsFirstWritten(Property $flat, object $update): void
 {
     $features = $flat->features;
@@ -27,6 +27,8 @@ function wordAsFirstWritten(Property $flat, object $update): void
     $flat->update(collect($update::WORDING[$flat->slug])->map(fn (array $pair) => $pair[0])->all() + [
         'bills_included' => true,
         'features' => $features,
+        'let_type' => 'rooms',
+        'flexible' => false,
     ]);
     $flat->rooms()->update(['bills_included' => true]);
 }
@@ -43,8 +45,10 @@ it('words homes added before the change exactly like new ones', function () {
     $flats->each(fn (Property $flat) => wordAsFirstWritten($flat, $update));
 
     $update->up();
-    // A site this old also gets the later update that stops calling the homes a family's.
+    // A site this old also gets the later updates: the homes aren't called a family's any
+    // more, and Junction Flat is let as a whole, by the month or for short stays.
     (require database_path('migrations/2026_12_09_100001_worded_as_a_private_business.php'))->up();
+    (require database_path('migrations/2026_12_09_200002_clapham_junction_flats_monthly_or_short_stays.php'))->up();
 
     expect($flats)->toHaveCount(2);
     foreach ($flats as $flat) {
@@ -69,7 +73,7 @@ it('keeps wording that was changed in the admin', function () {
 });
 
 it('corrects the made-up tenancies and bills, and leaves real ones alone', function () {
-    $flat = Property::query()->where('slug', 'junction-flat')->firstOrFail();
+    $flat = Property::query()->where('slug', 'park-flat')->firstOrFail();
     [$madeUp, $real] = Tenancy::query()->where('property_id', $flat->id)->where('is_sample', true)->take(2)->get()->all();
     $madeUp->update(['bills_included' => true]);
     $real->update(['bills_included' => true, 'is_sample' => false]);

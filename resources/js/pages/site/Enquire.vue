@@ -17,6 +17,8 @@ type Home = {
     id: number;
     name: string;
     letType: 'rooms' | 'whole' | 'short_stay';
+    /* Short stays can be booked now: short-stay homes, and whole homes that also take them. */
+    shortStays: boolean;
     maxGuests: number | null;
     minNights: number | null;
     area: string | null;
@@ -72,7 +74,7 @@ const homeChoices = computed(() =>
             form.type === 'general'
                 ? true
                 : shortStay.value
-                  ? home.letType === 'short_stay'
+                  ? home.shortStays
                   : home.letType !== 'short_stay',
         )
         .map((home) => ({

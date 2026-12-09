@@ -91,8 +91,8 @@ const reasons = [
                         >Rooms in Clapham Junction and Hammersmith from
                         {{ roomsFrom }} a month, plus bills.
                     </template>
-                    Whole flats and family houses across London, and a cottage
-                    in the Surrey Hills for short stays.
+                    Whole flats and family houses across London, and short stays
+                    in Clapham Junction and the Surrey Hills.
                 </p>
                 <div class="mt-9 flex flex-wrap gap-3">
                     <Button

@@ -29,6 +29,7 @@ use App\Models\Viewing;
 use App\Services\Analytics\Dashboard;
 use App\Services\ImagePipeline;
 use App\Services\Reminders;
+use Database\Seeders\SampleDataSeeder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -38,13 +39,57 @@ use Throwable;
 /**
  * Removes the made-up tenants, repairs, messages, bookings and money that come
  * with a fresh install, so real records can be added. The homes, areas and
- * places stay, as do anything added by hand.
+ * places stay, as do anything added by hand. Can also make them again, to
+ * match the homes after the way they're let has changed.
  */
 class SampleDataController extends Controller
 {
     public function destroy(ImagePipeline $images, Reminders $reminders): RedirectResponse
     {
-        $removed = DB::transaction(function () use ($images) {
+        $removed = $this->remove($images);
+
+        try {
+            $reminders->sync();
+        } catch (Throwable $e) {
+            report($e);
+        }
+        Dashboard::flush();
+
+        Activity::log('sample_removed', 'Sample data removed');
+        $this->toast($removed ? 'The sample data has been removed. Everything you added yourself is still here.' : 'There was no sample data left to remove.');
+
+        return to_route('admin.dashboard');
+    }
+
+    /** Take the made-up records away and add a fresh set that fits the homes as they are now. */
+    public function refresh(ImagePipeline $images): RedirectResponse
+    {
+        if (! Tenant::query()->where('is_sample', true)->exists()) {
+            $this->toast('There is no sample data to make again.', 'error');
+
+            return back();
+        }
+        if (! SampleDataSeeder::ready()) {
+            $this->toast('The sample data needs the starter homes, and one of them has been deleted, so it was left as it is.', 'error');
+
+            return back();
+        }
+
+        @set_time_limit(300);
+        $this->remove($images);
+        (new SampleDataSeeder)->run();   // also brings back the statistics and works out the reminders
+        Dashboard::flush();
+
+        Activity::log('sample_refreshed', 'Sample data made again');
+        $this->toast('The sample data has been made again, to match the homes as they are now.');
+
+        return to_route('admin.dashboard');
+    }
+
+    /** @return int how many records were removed (not counting the statistics) */
+    private function remove(ImagePipeline $images): int
+    {
+        return DB::transaction(function () use ($images) {
             $count = 0;
             $issues = Issue::query()->where('is_sample', true)->pluck('id');
             $tenancies = Tenancy::query()->where('is_sample', true)->pluck('id');
@@ -83,17 +128,5 @@ class SampleDataController extends Controller
 
             return $count;
         });
-
-        try {
-            $reminders->sync();
-        } catch (Throwable $e) {
-            report($e);
-        }
-        Dashboard::flush();
-
-        Activity::log('sample_removed', 'Sample data removed');
-        $this->toast($removed ? 'The sample data has been removed. Everything you added yourself is still here.' : 'There was no sample data left to remove.');
-
-        return to_route('admin.dashboard');
     }
 }

@@ -38,7 +38,7 @@ class DashboardController extends Controller
             ->filter(fn ($row) => $row['position']['balance'] > 0 && $row['position']['days_overdue'] > 0);
 
         $roomTotal = Room::query()->whereHas('property', fn ($q) => $q->where('let_type', 'rooms')->where('status', '!=', 'archived'))->count();
-        $roomsLet = $tenancies->whereNotNull('room_id')->pluck('room_id')->unique()->count();
+        $roomsLet = $tenancies->whereNotNull('room_id')->filter(fn ($t) => $t->property?->letsRooms())->pluck('room_id')->unique()->count();
         $wholeTotal = Property::query()->where('let_type', 'whole')->where('status', '!=', 'archived')->count();
         $wholeLet = $tenancies->whereNull('room_id')->filter(fn ($t) => $t->property?->let_type === 'whole')->pluck('property_id')->unique()->count();
 

@@ -133,9 +133,9 @@ class MarketingReport extends Report
         $roomsOnMarket = $home->let_type === 'rooms'
             ? $home->rooms->filter(fn (Room $r) => in_array(Present::room($r, $home)['availability']['state'], ['available', 'soon'], true))->count()
             : 0;
-        $onMarket = $home->status === 'published' && match ($home->let_type) {
-            'rooms' => $roomsOnMarket > 0,
-            'short_stay' => true,
+        $onMarket = $home->status === 'published' && match (true) {
+            $home->letsRooms() => $roomsOnMarket > 0,
+            $home->isShortStay(), $home->openForShortStays() => true,
             default => in_array($home->availability, ['available', 'coming_soon'], true) || ($home->available_from?->isFuture() ?? false),
         };
 
@@ -145,12 +145,17 @@ class MarketingReport extends Report
             'area' => $home->area?->name,
             'region' => $home->area?->region === 'surrey' ? 'Surrey' : 'London',
             'letType' => $home->let_type,
-            'letTypeLabel' => Catalog::label(Catalog::LET_TYPES, $home->let_type),
-            'price' => $home->let_type === 'short_stay'
-                ? ($home->nightly_from ? 'From '.Money::format($home->nightly_from, false).' a night' : null)
-                : ($home->let_type === 'rooms'
-                    ? ($home->rooms->min('rent_pcm') ? 'Rooms from '.Money::format($home->rooms->min('rent_pcm'), false).' a month' : null)
-                    : ($home->rent_pcm ? Money::format($home->rent_pcm, false).' a month' : null)),
+            'flexible' => $home->isFlexible(),
+            'letTypeLabel' => $home->letTypeLabel(),
+            'price' => match (true) {
+                $home->isShortStay() => $home->nightly_from ? 'From '.Money::format($home->nightly_from, false).' a night' : null,
+                $home->letsRooms() => $home->rooms->min('rent_pcm') ? 'Rooms from '.Money::format($home->rooms->min('rent_pcm'), false).' a month' : null,
+                $home->isFlexible() => collect([
+                    $home->rent_pcm ? Money::format($home->rent_pcm, false).' a month' : null,
+                    $home->nightly_from ? 'from '.Money::format($home->nightly_from, false).' a night' : null,
+                ])->filter()->implode(' or ') ?: null,
+                default => $home->rent_pcm ? Money::format($home->rent_pcm, false).' a month' : null,
+            },
             'published' => $home->status === 'published',
             'onMarket' => $onMarket,
             'roomsOnMarket' => $roomsOnMarket,

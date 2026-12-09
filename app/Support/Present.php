@@ -28,7 +28,11 @@ final class Present
             'region' => $p->area?->region,
             'area' => $p->area ? ['name' => $p->area->name, 'url' => route('areas.show', $p->area)] : null,
             'letType' => $p->let_type,
-            'letTypeLabel' => Catalog::label(Catalog::LET_TYPES, $p->let_type),
+            'letTypeLabel' => $p->letTypeLabel(),
+            // A whole home that also takes short stays, and whether they can be booked now (not while it's let by the month).
+            'flexible' => $p->isFlexible(),
+            'shortStays' => $p->openForShortStays(),
+            'nightly' => $p->isFlexible() && $p->nightly_from ? ['amount' => $p->nightly_from, 'label' => Money::format($p->nightly_from)] : null,
             'propertyType' => Catalog::label(Catalog::PROPERTY_TYPES, $p->property_type),
             'bedrooms' => $p->bedrooms,
             'bathrooms' => $p->bathrooms,

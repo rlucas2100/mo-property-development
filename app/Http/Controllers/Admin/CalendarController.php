@@ -27,7 +27,7 @@ class CalendarController extends Controller
             'types' => collect(CalendarEvents::TYPES)->map(fn ($label, $value) => compact('value', 'label'))->values(),
             'homes' => Lookups::homes(),
             'privateFeedUrl' => is_string($token) ? route('calendar.private', ['token' => $token]) : null,
-            'shortStays' => Property::query()->where('let_type', 'short_stay')->whereNot('status', 'archived')->with('area')->get()
+            'shortStays' => Property::query()->takesShortStays()->whereNot('status', 'archived')->with('area')->get()
                 ->map(fn (Property $p) => [
                     'id' => $p->id,
                     'name' => $p->name,

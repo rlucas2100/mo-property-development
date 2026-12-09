@@ -26,7 +26,7 @@ class EnquiryController extends Controller
     {
         $homes = Property::query()->published()->with(['rooms', 'area'])->orderBy('sort_order')->get();
         $chosen = $homes->firstWhere('slug', $request->query('home'));
-        $room = $chosen?->rooms->firstWhere('slug', $request->query('room'));
+        $room = $chosen?->letsRooms() ? $chosen->rooms->firstWhere('slug', $request->query('room')) : null;
         $type = in_array($request->query('type'), array_keys(Catalog::ENQUIRY_TYPES), true)
             ? $request->query('type')
             : ($chosen?->let_type === 'short_stay' ? 'short_stay' : ($chosen ? 'rent' : 'general'));
@@ -36,12 +36,14 @@ class EnquiryController extends Controller
                 'id' => $p->id,
                 'name' => $p->name,
                 'letType' => $p->let_type,
+                // Short stays can be booked here now: short-stay homes, and whole homes that take them while not let by the month.
+                'shortStays' => $p->openForShortStays(),
                 'maxGuests' => $p->max_guests,
                 'minNights' => $p->min_nights,
                 'area' => $p->area?->name,
-                'rooms' => $p->rooms->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'availability' => Present::room($r, $p)['availability']])->values(),
+                'rooms' => $p->letsRooms() ? $p->rooms->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'availability' => Present::room($r, $p)['availability']])->values() : [],
                 // Nights already taken, so guests can pick free dates (no guest details).
-                'busy' => $p->let_type === 'short_stay'
+                'busy' => $p->takesShortStays()
                     ? collect($calendar->busyNights($p, forFeed: false))->map(fn ($e) => ['start' => $e['start'], 'end' => $e['end']])->values()
                     : [],
             ])->values(),

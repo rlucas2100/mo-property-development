@@ -18,9 +18,18 @@ use Illuminate\Database\Seeder;
  */
 class ContentSeeder extends Seeder
 {
+    /** Shared by the homes to rent by the month or book for short stays. */
+    public const FLEXIBLE_NOTE = "Starter details, written before Mohit's own photos and facts arrived. Check the description, prices and map point, then add photos.\n\nThe rent and nightly price are estimates from similar flats near Clapham Junction (December 2026). In London a home can take short stays for up to 90 nights a year without planning permission: the Bookings page counts them. Check that the lease, the mortgage and the insurance allow short stays.";
+
     public function run(): void
     {
         $this->add(array_keys($this->homes()));
+    }
+
+    /** A starter home as first written, or null if there's no such home. */
+    public function starter(string $slug): ?array
+    {
+        return $this->homes()[$slug] ?? null;
     }
 
     /**
@@ -326,12 +335,13 @@ class ContentSeeder extends Seeder
             'junction-flat' => [
                 'area' => 'clapham-junction',
                 'name' => 'Junction Flat',
-                'headline' => 'Three double rooms in a bright flat, a few minutes from Clapham Junction station',
-                'summary' => 'A three-bedroom flat in a former council block, let room by room. Shared kitchen, bathroom and living room.',
-                'description' => "A well-kept three-bedroom flat in a solid, brick-built former council block, a few minutes' walk from Clapham Junction station. Each bedroom is let on its own, so you share the kitchen, bathroom and living room with two other people.\n\nThe rooms come furnished with a bed, wardrobe, desk and chair. Bills are not included in the rent.\n\nThe flat is privately owned and managed directly, not through an agency. Repairs can be reported online at any time, day or night.",
+                'headline' => 'A three-bedroom flat near Clapham Junction station, to rent by the month or book for a short stay',
+                'summary' => 'A bright three-bedroom flat in a former council block, a few minutes from Clapham Junction station. Rent the whole flat by the month, or book it for a short stay.',
+                'description' => "A well-kept three-bedroom flat in a solid, brick-built former council block, a few minutes' walk from Clapham Junction station. It has two double bedrooms and a smaller third bedroom, a living room, a kitchen, a bathroom and a balcony.\n\nYou can rent the whole flat by the month on a normal tenancy, with bills paid on top of the rent. Or book it for a short stay of three nights or more, with bills, Wi-Fi, bed linen and towels included: good for families visiting London, people between homes, or anyone working nearby for a few weeks. The flat is cleaned between every stay.\n\nThe flat is privately owned and managed directly, not through an agency. Repairs can be reported online at any time, day or night.",
                 'property_type' => 'flat',
                 'building' => 'Former council block',
-                'let_type' => 'rooms',
+                'let_type' => 'whole',
+                'flexible' => true,
                 'bedrooms' => 3,
                 'bathrooms' => 1,
                 'receptions' => 1,
@@ -344,23 +354,55 @@ class ContentSeeder extends Seeder
                 'council_tax_band' => 'C',
                 'epc_rating' => 'C',
                 'has_gas' => true,
+                'rent_pcm' => 290000,
+                'nightly_from' => 22000,
+                'min_nights' => 3,
+                'max_guests' => 5,
                 'availability' => 'available',
-                'available_from' => now()->addMonth()->startOfMonth()->addDays(8)->toDateString(),
                 'town' => 'London',
                 'postcode' => 'SW11',
                 'location_label' => "A few minutes' walk from Clapham Junction station",
                 'public_lat' => 51.4655,
                 'public_lng' => -0.1676,
-                'features' => ['Fully furnished rooms', 'Gas central heating', 'Washing machine', 'Balcony', 'Five minutes to the station'],
-                'house_rules' => ['No smoking inside', 'Quiet after 11pm on weeknights', 'Let housemates know if a guest is staying over', 'Keep the kitchen and bathroom tidy (a rota helps)'],
+                'features' => ['Three bedrooms', 'Sleeps 5', 'Fully furnished', 'Balcony', 'Gas central heating', 'Washing machine', 'Wi-Fi', 'Five minutes to the station'],
+                'house_rules' => ['Short stays: check in from 3pm, check out by 11am', 'No parties or events', 'No smoking inside or on the balcony', 'Quiet after 10pm, out of respect for the neighbours'],
                 'placeholder_art' => 'block',
                 'is_featured' => true,
                 'sort_order' => 1,
-                'rooms' => [
-                    ['slug' => 'room-1', 'name' => 'Room 1', 'room_type' => 'double', 'size_sqm' => 12, 'floor' => 'Third floor', 'description' => 'The biggest room: a bright double at the front of the flat, with a large window, a double bed, wardrobe and desk.', 'features' => ['Double bed', 'Large window', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 95000, 'availability' => 'available', 'available_from' => now()->addMonth()->startOfMonth()->addDays(8)->toDateString()],
-                    ['slug' => 'room-2', 'name' => 'Room 2', 'room_type' => 'double', 'size_sqm' => 11, 'floor' => 'Third floor', 'description' => 'A quiet double room at the back, looking over the gardens.', 'features' => ['Double bed', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 80000, 'availability' => 'let'],
-                    ['slug' => 'room-3', 'name' => 'Room 3', 'room_type' => 'double', 'size_sqm' => 9, 'floor' => 'Third floor', 'description' => 'A cosy small double with a built-in wardrobe. Best for one person.', 'features' => ['Small double bed', 'Built-in wardrobe', 'Shelves'], 'rent_pcm' => 77500, 'availability' => 'let'],
-                ],
+                'private_notes' => self::FLEXIBLE_NOTE,
+            ],
+            'battersea-flat' => [
+                'area' => 'clapham-junction',
+                'name' => 'Battersea Flat',
+                'headline' => 'A one-bedroom flat near Clapham Junction, to rent by the month or book for a short stay',
+                'summary' => 'A comfortable one-bedroom flat a short walk from Clapham Junction station. Rent it by the month, or book it for a short stay.',
+                'description' => "A comfortable one-bedroom flat a short walk from Clapham Junction station, with a double bedroom, a living room, a kitchen and a bathroom. Shops, cafés and the big parks of Battersea are close by, and trains reach Victoria and Waterloo in under 10 minutes.\n\nYou can rent the flat by the month on a normal tenancy, with bills paid on top of the rent. Or book it for a short stay of two nights or more, with bills, Wi-Fi, bed linen and towels included. It suits one person or a couple.\n\nThe flat is privately owned and managed directly, not through an agency. Repairs can be reported online at any time, day or night.",
+                'property_type' => 'flat',
+                'let_type' => 'whole',
+                'flexible' => true,
+                'bedrooms' => 1,
+                'bathrooms' => 1,
+                'receptions' => 1,
+                'furnished' => 'furnished',
+                'bills_included' => false,
+                'council' => 'Wandsworth',
+                'has_gas' => true,
+                'rent_pcm' => 195000,
+                'nightly_from' => 12500,
+                'min_nights' => 2,
+                'max_guests' => 2,
+                'availability' => 'available',
+                'town' => 'London',
+                'postcode' => 'SW11',
+                'location_label' => 'A short walk from Clapham Junction station',
+                'public_lat' => 51.4618,
+                'public_lng' => -0.1695,
+                'features' => ['Double bedroom', 'Sleeps 2', 'Fully furnished', 'Gas central heating', 'Washing machine', 'Wi-Fi', 'A short walk to the station'],
+                'house_rules' => ['Short stays: check in from 3pm, check out by 11am', 'No parties or events', 'No smoking inside'],
+                'placeholder_art' => 'mansion',
+                'is_featured' => true,
+                'sort_order' => 2,
+                'private_notes' => self::FLEXIBLE_NOTE,
             ],
             'park-flat' => [
                 'area' => 'clapham-junction',
@@ -392,7 +434,7 @@ class ContentSeeder extends Seeder
                 'house_rules' => ['No smoking inside', 'Quiet after 11pm on weeknights', 'Keep the kitchen and bathroom tidy'],
                 'placeholder_art' => 'block',
                 'is_featured' => true,
-                'sort_order' => 2,
+                'sort_order' => 3,
                 'rooms' => [
                     ['slug' => 'room-1', 'name' => 'Room 1', 'room_type' => 'double', 'size_sqm' => 11, 'floor' => 'Second floor', 'description' => 'A light double room with a double bed, wardrobe and desk.', 'features' => ['Double bed', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 80000, 'availability' => 'let'],
                     ['slug' => 'room-2', 'name' => 'Room 2', 'room_type' => 'double', 'size_sqm' => 10, 'floor' => 'Second floor', 'description' => 'A comfortable double room overlooking the courtyard.', 'features' => ['Double bed', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 80000, 'availability' => 'let', 'available_from' => now()->addMonths(3)->startOfMonth()->toDateString()],
@@ -428,7 +470,7 @@ class ContentSeeder extends Seeder
                 'house_rules' => ['No smoking inside', 'Pets considered: please ask'],
                 'placeholder_art' => 'semi',
                 'is_featured' => true,
-                'sort_order' => 3,
+                'sort_order' => 4,
             ],
             'surrey-hills-cottage' => [
                 'area' => 'dorking-surrey-hills',
@@ -491,7 +533,7 @@ class ContentSeeder extends Seeder
                 'house_rules' => ['No smoking inside', 'Quiet after 11pm on weeknights', 'Let your housemate know if a guest is staying over', 'Keep the kitchen, bathroom and garden tidy'],
                 'placeholder_art' => 'semi',
                 'is_featured' => false,
-                'sort_order' => 4,
+                'sort_order' => 5,
                 'rooms' => [
                     ['slug' => 'room-1', 'name' => 'Room 1', 'room_type' => 'double', 'size_sqm' => 13, 'floor' => 'First floor', 'description' => 'A bright double room at the front of the house, with a large window, a double bed, wardrobe and desk.', 'features' => ['Double bed', 'Large window', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 100000, 'availability' => 'available'],
                     ['slug' => 'room-2', 'name' => 'Room 2', 'room_type' => 'double', 'size_sqm' => 12, 'floor' => 'First floor', 'description' => 'A quiet double room at the back, looking over the garden.', 'features' => ['Double bed', 'Garden view', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 100000, 'availability' => 'available'],
@@ -528,7 +570,7 @@ class ContentSeeder extends Seeder
                 'house_rules' => ['No smoking inside', 'Pets considered: please ask'],
                 'placeholder_art' => 'semi',
                 'is_featured' => true,
-                'sort_order' => 5,
+                'sort_order' => 6,
             ],
             'riverside-flat' => [
                 'area' => 'london-bridge',
@@ -564,7 +606,7 @@ class ContentSeeder extends Seeder
                 'house_rules' => ['No smoking inside or on the balcony', 'No pets (the building\'s rules)', 'Bikes in the bike store, not in the flat'],
                 'placeholder_art' => 'riverside',
                 'is_featured' => true,
-                'sort_order' => 6,
+                'sort_order' => 7,
             ],
             'brook-green-flat' => [
                 'area' => 'hammersmith',
@@ -598,7 +640,7 @@ class ContentSeeder extends Seeder
                 'house_rules' => ['No smoking inside', 'Pets considered: please ask', 'Quiet after 11pm (a shared building)'],
                 'placeholder_art' => 'mansion',
                 'is_featured' => false,
-                'sort_order' => 7,
+                'sort_order' => 8,
             ],
             'ravenscourt-flat' => [
                 'area' => 'hammersmith',
@@ -631,7 +673,7 @@ class ContentSeeder extends Seeder
                 'house_rules' => ['No smoking inside or on the balcony', 'Quiet after 11pm on weeknights', 'Let your housemate know if a guest is staying over', 'Keep the kitchen and bathroom tidy'],
                 'placeholder_art' => 'block',
                 'is_featured' => false,
-                'sort_order' => 8,
+                'sort_order' => 9,
                 'rooms' => [
                     ['slug' => 'room-1', 'name' => 'Room 1', 'room_type' => 'double', 'size_sqm' => 12, 'floor' => 'Fourth floor', 'description' => 'The larger double room, with a double bed, wardrobe, desk and a door onto the balcony.', 'features' => ['Double bed', 'Door onto the balcony', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 102500, 'availability' => 'available'],
                     ['slug' => 'room-2', 'name' => 'Room 2', 'room_type' => 'double', 'size_sqm' => 10, 'floor' => 'Fourth floor', 'description' => 'A comfortable double room on the quiet side of the block.', 'features' => ['Double bed', 'Wardrobe', 'Desk and chair'], 'rent_pcm' => 97500, 'availability' => 'let'],

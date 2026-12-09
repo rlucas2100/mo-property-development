@@ -57,7 +57,7 @@ class BookingController extends Controller
             'options' => $this->options(),
             'initial' => [
                 'property_id' => $request->integer('property') ?: $enquiry?->property_id
-                    ?: Property::query()->where('let_type', 'short_stay')->whereNot('status', 'archived')->value('id'),
+                    ?: Property::query()->takesShortStays()->whereNot('status', 'archived')->orderByRaw("CASE let_type WHEN 'short_stay' THEN 0 ELSE 1 END")->orderBy('name')->value('id'),
                 'check_in' => $request->date('date')?->toDateString() ?? $enquiry?->check_in?->toDateString(),
                 'check_out' => $enquiry?->check_out?->toDateString(),
                 'guest_name' => $enquiry?->name,
@@ -215,12 +215,12 @@ class BookingController extends Controller
     private function homes(ShortLetLimit $limits): array
     {
         return Property::query()->whereNot('status', 'archived')->with('area')
-            ->orderByRaw("CASE let_type WHEN 'short_stay' THEN 0 ELSE 1 END")->orderBy('name')->get()
+            ->orderByRaw("CASE WHEN let_type = 'short_stay' THEN 0 WHEN let_type = 'whole' AND flexible THEN 1 ELSE 2 END")->orderBy('name')->get()
             ->map(fn (Property $p) => [
                 'id' => $p->id,
                 'name' => $p->name,
-                'shortStay' => $p->isShortStay(),
-                'limit' => $p->isShortStay() ? $limits->status($p) : null,
+                'shortStay' => $p->takesShortStays(),
+                'limit' => $p->takesShortStays() ? $limits->status($p) : null,
             ])->all();
     }
 

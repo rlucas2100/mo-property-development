@@ -30,7 +30,7 @@ class SitemapController extends Controller
 
         foreach (Property::query()->published()->with('rooms')->get() as $home) {
             $urls[] = [route('properties.show', $home), $home->updated_at, '0.9'];
-            foreach ($home->rooms as $room) {
+            foreach ($home->letsRooms() ? $home->rooms : [] as $room) {
                 $urls[] = [route('rooms.show', [$home, $room]), $room->updated_at, '0.7'];
             }
         }

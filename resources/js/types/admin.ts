@@ -166,6 +166,8 @@ export type HomeDetail = {
     property_type: string;
     building: string | null;
     let_type: 'rooms' | 'whole' | 'short_stay';
+    /* A whole home that also takes short stays. */
+    flexible: boolean;
     bedrooms: number;
     bathrooms: number;
     receptions: number;
@@ -216,6 +218,8 @@ export type HomeDetail = {
         left: number;
         level: 'none' | 'fine' | 'close' | 'over';
     } | null;
+    /* Rooms kept from when it was let room by room, hidden while it's let as a whole. */
+    hiddenRooms: number;
     isSample: boolean;
 };
 

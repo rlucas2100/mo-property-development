@@ -121,6 +121,7 @@ Route::middleware('can:manage settings')->group(function () {
     Route::post('settings/run-now', [SettingsController::class, 'runNow'])->name('settings.run-now');
     Route::post('settings/location-database', [SettingsController::class, 'geoip'])->middleware('throttle:3,10')->name('settings.geoip');
     Route::delete('sample-data', [SampleDataController::class, 'destroy'])->name('sample-data.destroy');
+    Route::post('sample-data/refresh', [SampleDataController::class, 'refresh'])->name('sample-data.refresh');
 });
 Route::middleware('can:manage users')->group(function () {
     Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);

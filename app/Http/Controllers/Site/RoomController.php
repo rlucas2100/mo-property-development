@@ -10,15 +10,21 @@ use App\Support\Geo;
 use App\Support\Money;
 use App\Support\Present;
 use App\Support\Seo;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class RoomController extends Controller
 {
-    public function show(Request $request, Property $property, Room $room): Response
+    public function show(Request $request, Property $property, Room $room): Response|RedirectResponse
     {
         abort_unless($property->status === 'published' || $request->user(), 404);
+
+        // Now let as a whole home: old links to its rooms go to the home.
+        if (! $property->letsRooms()) {
+            return redirect()->route('properties.show', $property, 301);
+        }
 
         $property->load(['area', 'rooms.photos', 'photos']);
         $data = Present::room($room, $property);

@@ -14,11 +14,13 @@ const props = withDefaults(
         availability: Availability;
         /* "extra" means the bills are paid on top of the rent. Leave it out for short stays. */
         bills?: 'included' | 'extra' | null;
+        /* Another way to stay, like short stays at a home also rented by the month. */
+        also?: string | null;
         notes?: (string | null)[];
         primary: { label: string; href: string };
         secondary?: { label: string; href: string } | null;
     }>(),
-    { per: null, bills: null, notes: () => [], secondary: null },
+    { per: null, bills: null, also: null, notes: () => [], secondary: null },
 );
 const page = usePage();
 const phone = computed(() => page.props.site?.phone);
@@ -43,6 +45,12 @@ const lines = computed(() => props.notes.filter(Boolean) as string[]);
         </p>
         <p v-else-if="bills === 'extra'" class="mt-1 font-medium">
             Bills not included
+        </p>
+        <p
+            v-if="also"
+            class="mt-3 border-t border-border pt-3 font-medium text-tyrian-700 dark:text-tyrian-200"
+        >
+            {{ also }}
         </p>
         <AvailabilityBadge :availability="availability" class="mt-4" />
         <ul

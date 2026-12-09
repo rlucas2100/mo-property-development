@@ -23,6 +23,7 @@ use App\Services\RentLedger;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Made-up tenants, messages, repairs, bookings and money, so the admin can be
@@ -39,14 +40,23 @@ class SampleDataSeeder extends Seeder
 
     private ?int $userId;
 
+    /** The starter homes the sample tenants, stays and repairs belong to. */
+    public const HOMES = ['junction-flat', 'park-flat', 'hill-house', 'surrey-hills-cottage', 'ravenscourt-flat'];
+
+    /** Every starter home it needs is still there (none deleted in the admin). */
+    public static function ready(): bool
+    {
+        return Property::query()->whereIn('slug', self::HOMES)->count() === count(self::HOMES);
+    }
+
     public function run(): void
     {
         if (Tenant::query()->where('is_sample', true)->exists()) {
             return;
         }
 
-        $homes = Property::query()->whereIn('slug', ['junction-flat', 'park-flat', 'hill-house', 'surrey-hills-cottage'])->with('rooms')->get()->keyBy('slug');
-        if ($homes->count() < 4) {
+        $homes = Property::query()->whereIn('slug', self::HOMES)->with('rooms')->get()->keyBy('slug');
+        if ($homes->count() < count(self::HOMES)) {
             $this->command?->warn('Sample data needs the starter homes: run the ContentSeeder first.');
 
             return;
@@ -61,7 +71,7 @@ class SampleDataSeeder extends Seeder
             $this->rent($tenancies);
             $this->messagesAndIssues($homes, $tenancies, $contacts);
             $this->compliance($homes, $contacts);
-            $bookings = $this->bookings($homes['surrey-hills-cottage']);
+            $bookings = [...$this->bookings($homes['surrey-hills-cottage'], self::COTTAGE_STAYS), ...$this->bookings($homes['junction-flat'], self::FLAT_STAYS)];
             $this->expenses($homes, $contacts, $bookings);
             $this->enquiries($homes);
             $this->tasks($tenancies);
@@ -83,13 +93,14 @@ class SampleDataSeeder extends Seeder
     private function contacts(): array
     {
         $rows = [
-            'gas' => ['kind' => 'contractor', 'trade' => 'gas', 'name' => 'Kiran Mistry', 'company' => 'Mistry Heating and Gas', 'phone' => '07700 900123', 'email' => 'kiran@example.com', 'notes' => 'Does the gas safety checks and boiler services for all three London homes.', 'is_favourite' => true],
+            'gas' => ['kind' => 'contractor', 'trade' => 'gas', 'name' => 'Kiran Mistry', 'company' => 'Mistry Heating and Gas', 'phone' => '07700 900123', 'email' => 'kiran@example.com', 'notes' => 'Does the gas safety checks and boiler services for the London homes.', 'is_favourite' => true],
             'plumber' => ['kind' => 'contractor', 'trade' => 'plumber', 'name' => 'Alan Brooks', 'company' => 'Brooks Plumbing', 'phone' => '07700 900456', 'email' => 'alan@example.com', 'notes' => 'Quick to come out. Has a key safe code for Junction Flat.', 'is_favourite' => true],
             'electrician' => ['kind' => 'contractor', 'trade' => 'electrician', 'name' => 'Sam Osei', 'company' => 'Osei Electrical', 'phone' => '07700 900789', 'email' => 'sam@example.com', 'notes' => 'Did the last electrical safety reports (EICR).'],
             'damp' => ['kind' => 'contractor', 'trade' => 'damp', 'name' => 'Rob Hale', 'company' => 'Hale Damp and Mould', 'phone' => '07700 900234', 'email' => 'rob@example.com'],
             'appliances' => ['kind' => 'contractor', 'trade' => 'appliances', 'name' => 'Nadia Karim', 'company' => 'QuickFix Appliances', 'phone' => '07700 900567', 'email' => 'nadia@example.com'],
             'locksmith' => ['kind' => 'contractor', 'trade' => 'locksmith', 'name' => 'Junction Locksmiths', 'phone' => '020 7946 0123', 'notes' => 'Open 24 hours.'],
             'cleaner' => ['kind' => 'contractor', 'trade' => 'cleaner', 'name' => 'Maria Santos', 'company' => 'Hillside Cleaning', 'phone' => '07700 900890', 'email' => 'maria@example.com', 'notes' => 'Cleans the Surrey cottage between stays. £55 a clean.', 'is_favourite' => true],
+            'flat_cleaner' => ['kind' => 'contractor', 'trade' => 'cleaner', 'name' => 'Ana Costa', 'company' => 'Clean Sweep SW11', 'phone' => '07700 900891', 'email' => 'ana@example.com', 'notes' => 'Cleans Junction Flat between short stays and changes the linen. £65 a clean.', 'is_favourite' => true],
             'council' => ['kind' => 'council', 'name' => 'HMO licensing (Wandsworth)', 'company' => 'Regulatory Services Partnership', 'website' => 'https://www.regulatoryservices.london/check-if-you-need-property-licence', 'notes' => 'Licences for shared houses in Wandsworth. Use the licence checker on their website.'],
             'freeholder' => ['kind' => 'freeholder', 'name' => 'Leaseholder services', 'company' => 'Wandsworth Council', 'website' => 'https://www.wandsworth.gov.uk', 'notes' => 'The freeholder for both ex-council flats. Ask them before any change of use (sharing, short stays, pets).'],
         ];
@@ -100,7 +111,7 @@ class SampleDataSeeder extends Seeder
     /** @return array<string, Tenancy> */
     private function tenancies($homes): array
     {
-        $junction = $homes['junction-flat'];
+        $ravenscourt = $homes['ravenscourt-flat'];
         $park = $homes['park-flat'];
         $room = fn (Property $p, string $slug) => $p->rooms->firstWhere('slug', $slug)?->id;
         $noticeOn = $this->today->subDays(2);
@@ -108,11 +119,7 @@ class SampleDataSeeder extends Seeder
         $people = [
             'priya' => [
                 ['first_name' => 'Priya', 'last_name' => 'Sharma', 'phone' => '07700 900301', 'email' => 'priya@example.com', 'emergency_name' => 'Anil Sharma (dad)', 'emergency_phone' => '07700 900302', 'right_to_rent_checked_on' => '2025-02-20'],
-                ['property_id' => $junction->id, 'room_id' => $room($junction, 'room-2'), 'starts_on' => '2025-03-01', 'rent_amount' => 80000, 'rent_due_day' => 1, 'deposit_amount' => 90000, 'deposit_received_on' => '2025-02-22', 'deposit_scheme' => 'dps', 'deposit_reference' => 'DPS-SAMPLE-1042', 'deposit_protected_on' => '2025-03-05', 'prescribed_info_served_on' => '2025-03-05', 'info_sheet_served_on' => '2026-05-20', 'gas_cert_served_on' => '2025-03-01', 'eicr_served_on' => '2025-03-01'],
-            ],
-            'marcus' => [
-                ['first_name' => 'Marcus', 'last_name' => 'Reid', 'phone' => '07700 900311', 'email' => 'marcus@example.com', 'right_to_rent_checked_on' => '2024-09-02'],
-                ['property_id' => $junction->id, 'room_id' => $room($junction, 'room-3'), 'starts_on' => '2024-09-14', 'rent_amount' => 77500, 'rent_due_day' => 14, 'deposit_amount' => 85000, 'deposit_received_on' => '2024-09-07', 'deposit_scheme' => 'tds', 'deposit_reference' => 'TDS-SAMPLE-2208', 'deposit_protected_on' => '2024-09-20', 'prescribed_info_served_on' => '2024-09-20', 'gas_cert_served_on' => '2024-09-14', 'eicr_served_on' => '2024-09-14', 'notes' => 'Works late shifts at a restaurant in Clapham.'],
+                ['property_id' => $ravenscourt->id, 'room_id' => $room($ravenscourt, 'room-2'), 'starts_on' => '2025-03-01', 'rent_amount' => 95000, 'rent_due_day' => 1, 'deposit_amount' => 109600, 'deposit_received_on' => '2025-02-22', 'deposit_scheme' => 'dps', 'deposit_reference' => 'DPS-SAMPLE-1042', 'deposit_protected_on' => '2025-03-05', 'prescribed_info_served_on' => '2025-03-05', 'info_sheet_served_on' => '2026-05-20', 'gas_cert_served_on' => '2025-03-01', 'eicr_served_on' => '2025-03-01'],
             ],
             'jess' => [
                 ['first_name' => 'Jess', 'last_name' => 'Fenwick', 'phone' => '07700 900321', 'email' => 'jess@example.com', 'emergency_name' => 'Claire Fenwick (sister)', 'emergency_phone' => '07700 900322', 'right_to_rent_checked_on' => '2025-05-20', 'right_to_rent_expires_on' => $this->today->addDays(45)->toDateString(), 'notes' => 'Visa runs out soon: check her right to rent again before it ends.'],
@@ -217,17 +224,17 @@ class SampleDataSeeder extends Seeder
         // 1. The leak, 25 days ago: sorted.
         $leakAt = $at(25, '23:10');
         $leakText = "Mohit water is pouring through the bathroom ceiling from the flat above!! It's dripping onto the light. What should I do? Please call me";
-        $leak = $issue('marcus', [
+        $leak = $issue('tom', [
             'category' => 'plumbing', 'title' => 'Water coming through the bathroom ceiling', 'description' => $leakText,
             'priority' => 'emergency', 'status' => 'resolved', 'source' => 'text', 'location' => 'Bathroom', 'room_id' => null,
             'contact_id' => $contacts['plumber']->id, 'reported_at' => $leakAt, 'acknowledged_at' => $leakAt->addMinutes(9),
             'scheduled_for' => $leakAt->addHours(11), 'resolved_at' => $leakAt->addHours(13), 'cost_final' => 18000,
         ], [
-            [$leakAt->addMinutes(9), 'reply', 'Called Marcus. Told him to switch the bathroom light off at the fuse box and put a bucket down. Knocked on the neighbour\'s door upstairs.', true, null],
+            [$leakAt->addMinutes(9), 'reply', 'Called Tom. Told him to switch the bathroom light off at the fuse box and put a bucket down. Knocked on the neighbour\'s door upstairs.', true, null],
             [$leakAt->addHours(2), 'note', 'The flat upstairs had a burst pipe under the bath. Their plumber stopped it at about 1am.', false, null],
             [$leakAt->addHours(13), 'status', 'Alan from Brooks Plumbing checked the ceiling and the light: both dry and safe. The stain can be painted over once it has dried out.', true, ['from' => 'scheduled', 'to' => 'resolved']],
         ]);
-        $message('marcus', 'sms', $leakAt, $leakText, 'done', $leak);
+        $message('tom', 'sms', $leakAt, $leakText, 'done', $leak);
 
         // 2. The shower, 23 days ago: fixed, and a thank-you.
         $showerAt = $at(23, '08:20');
@@ -293,13 +300,13 @@ class SampleDataSeeder extends Seeder
 
         // 7. The noise complaint, 3 days ago: being looked into.
         $noiseAt = $at(3, '21:40');
-        $noiseText = "Hello, I really need to raise something because I am honestly fed up. The guy in room 3 has been playing loud music every night until 2 or 3am for weeks now and I have asked him nicely twice. I have work at 7am and I'm exhausted. He also leaves his dirty dishes in the sink for days and the kitchen smells. I don't want to cause drama but this is not fair on the rest of us. Could you please speak to him this week? If it carries on I will have to think about moving out. Thanks, Priya";
+        $noiseText = "Hello, I really need to raise something because I am honestly fed up. The guy in the other room has been playing loud music every night until 2 or 3am for weeks now and I have asked him nicely twice. I have work at 7am and I'm exhausted. He also leaves his dirty dishes in the sink for days and the kitchen smells. I don't want to cause drama but this is not fair on me. Could you please speak to him this week? If it carries on I will have to think about moving out. Thanks, Priya";
         $noise = $issue('priya', [
             'kind' => 'complaint', 'category' => 'sharers', 'title' => 'Late-night music from a housemate', 'description' => $noiseText,
             'priority' => 'routine', 'status' => 'acknowledged', 'source' => 'text', 'room_id' => null,
             'reported_at' => $noiseAt, 'acknowledged_at' => $noiseAt->addHours(13),
         ], [
-            [$noiseAt->addHours(13), 'reply', 'Thanks for telling me, Priya. I\'ll speak to Marcus this week and check in with you after.', true, null],
+            [$noiseAt->addHours(13), 'reply', 'Thanks for telling me, Priya. I\'ll speak to Leo this week and check in with you after.', true, null],
         ]);
         $message('priya', 'sms', $noiseAt, $noiseText, 'done', $noise);
 
@@ -320,10 +327,20 @@ class SampleDataSeeder extends Seeder
                 'gas_safety' => ['done_on' => $ago(320), 'contact_id' => $gas],
                 'boiler_service' => ['done_on' => $ago(320), 'contact_id' => $gas],
                 'eicr' => ['done_on' => $this->today->subYears(5)->addDays(160)->toDateString(), 'contact_id' => $sparks, 'notes' => 'Satisfactory. No C1 or C2 items.'],
-                'alarms' => ['done_on' => $ago(90), 'notes' => 'Tested on move-in day. Smoke alarm in the hall and living room, CO alarm by the boiler.'],
+                'epc' => ['done_on' => $this->today->subYears(3)->toDateString(), 'reference' => 'Rating C (70)'],
+                'alarms' => ['done_on' => $ago(6), 'notes' => 'Tested at every changeover. Smoke alarms in the hall, living room and each bedroom, CO alarm by the boiler.'],
+                'insurance' => ['done_on' => $ago(150), 'reference' => 'Short-let and landlord policy SAMPLE-55190', 'notes' => 'Covers guests on short stays as well as tenants.'],
+                'legionella' => ['done_on' => $ago(150)],
+                'fire_risk' => ['done_on' => $ago(150), 'notes' => 'Done before the first short stay: fire blanket and extinguisher in the kitchen, escape plan on the front door.'],
+                'lease_consent' => ['done_on' => $ago(160), 'reference' => 'Council letter', 'notes' => 'Written consent from the council (the freeholder) to let the flat for short stays as well as by the month.'],
+            ],
+            'ravenscourt-flat' => [
+                'gas_safety' => ['done_on' => $ago(240), 'contact_id' => $gas],
+                'boiler_service' => ['done_on' => $ago(240), 'contact_id' => $gas],
+                'eicr' => ['done_on' => $this->today->subYears(2)->toDateString(), 'contact_id' => $sparks],
+                'alarms' => ['done_on' => $ago(280), 'notes' => 'Tested when Leo moved in.'],
                 'insurance' => ['done_on' => $ago(250), 'reference' => 'Policy SAMPLE-55120'],
-                'legionella' => ['done_on' => $ago(400)],
-                'fire_risk' => ['done_on' => $ago(380), 'notes' => 'Needs reviewing: last done before the new housemate moved in.'],
+                'legionella' => ['done_on' => $ago(420)],
             ],
             'park-flat' => [
                 'gas_safety' => ['done_on' => $ago(200), 'contact_id' => $gas],
@@ -360,29 +377,44 @@ class SampleDataSeeder extends Seeder
         }
     }
 
-    /** @return list<Booking> */
-    private function bookings(Property $cottage): array
+    /** offset in, offset out, platform, status, guest, guests, total, payout, notes */
+    private const COTTAGE_STAYS = [
+        [-58, -56, 'airbnb', 'confirmed', 'Hannah (Airbnb)', 2, 33000, 28000, null],
+        [-23, -21, 'direct', 'confirmed', 'Emma Lawson', 4, 42000, 42000, 'Friends of the family. Paid by bank transfer.'],
+        [-9, -7, 'airbnb', 'confirmed', 'Daniel (Airbnb)', 2, 31000, 26400, null],
+        [-2, 0, 'airbnb', 'confirmed', 'Grace (Airbnb)', 3, 34000, 28900, 'Walking weekend: asked about Box Hill routes.'],
+        [5, 7, 'booking', 'confirmed', 'Booking.com guest', 2, 32000, 27200, null],
+        [17, 21, 'direct', 'confirmed', 'The Patel family', 4, 98000, 98000, 'Christmas stay. Deposit paid, rest due a week before.'],
+        [24, 27, 'airbnb', 'confirmed', 'Oliver (Airbnb)', 4, 72000, 61200, null],
+        [29, 33, 'other', 'blocked', null, null, null, null, 'Kept free for decorating the bathroom.'],
+        [40, 42, 'direct', 'enquiry', 'Lucy Grant', 2, 30000, null, 'Asked by email. Waiting for her to confirm.'],
+    ];
+
+    /** Junction Flat, rented by the month or for short stays: stays of three nights or more. */
+    private const FLAT_STAYS = [
+        [-44, -40, 'airbnb', 'confirmed', 'Sofia (Airbnb)', 4, 94500, 80300, 'A family visiting London. Asked about Battersea Park.'],
+        [-26, -19, 'direct', 'confirmed', 'Kemi Okafor', 3, 160500, 160500, 'Between homes while her flat is being fixed. Paid by bank transfer.'],
+        [-10, -6, 'booking', 'confirmed', 'Booking.com guest', 2, 94500, 78400, null],
+        [3, 6, 'airbnb', 'confirmed', 'Jun (Airbnb)', 5, 72500, 61600, 'Arriving late, about 10pm. Key safe code sent.'],
+        [12, 16, 'airbnb', 'confirmed', 'Marta (Airbnb)', 4, 94500, 80300, null],
+        [21, 26, 'direct', 'confirmed', 'The Nguyen family', 5, 116500, 116500, 'New Year with family in Battersea. Deposit paid, rest due a week before.'],
+    ];
+
+    /**
+     * @param  list<array{0: int, 1: int, 2: string, 3: string, 4: ?string, 5: ?int, 6: ?int, 7: ?int, 8: ?string}>  $rows
+     * @return list<Booking>
+     */
+    private function bookings(Property $home, array $rows): array
     {
         $day = fn (int $offset) => $this->today->addDays($offset)->toDateString();
-        $rows = [
-            // offset in, offset out, platform, status, guest, guests, total, payout, notes
-            [-58, -56, 'airbnb', 'confirmed', 'Hannah (Airbnb)', 2, 33000, 28000, null],
-            [-23, -21, 'direct', 'confirmed', 'Emma Lawson', 4, 42000, 42000, 'Friends of the family. Paid by bank transfer.'],
-            [-9, -7, 'airbnb', 'confirmed', 'Daniel (Airbnb)', 2, 31000, 26400, null],
-            [-2, 0, 'airbnb', 'confirmed', 'Grace (Airbnb)', 3, 34000, 28900, 'Walking weekend: asked about Box Hill routes.'],
-            [5, 7, 'booking', 'confirmed', 'Booking.com guest', 2, 32000, 27200, null],
-            [17, 21, 'direct', 'confirmed', 'The Patel family', 4, 98000, 98000, 'Christmas stay. Deposit paid, rest due a week before.'],
-            [24, 27, 'airbnb', 'confirmed', 'Oliver (Airbnb)', 4, 72000, 61200, null],
-            [29, 33, 'other', 'blocked', null, null, null, null, 'Kept free for decorating the bathroom.'],
-            [40, 42, 'direct', 'enquiry', 'Lucy Grant', 2, 30000, null, 'Asked by email. Waiting for her to confirm.'],
-        ];
+        $cleaning = $home->let_type === 'short_stay' ? 5500 : 6500;
 
         $bookings = [];
         foreach ($rows as [$in, $out, $platform, $status, $guest, $guests, $total, $payout, $notes]) {
             $booking = Booking::query()->create([
-                'property_id' => $cottage->id, 'platform' => $platform, 'status' => $status,
+                'property_id' => $home->id, 'platform' => $platform, 'status' => $status,
                 'guest_name' => $guest, 'guests' => $guests, 'check_in' => $day($in), 'check_out' => $day($out),
-                'total_amount' => $total, 'payout_amount' => $payout, 'cleaning_fee' => $status === 'confirmed' ? 5500 : null,
+                'total_amount' => $total, 'payout_amount' => $payout, 'cleaning_fee' => $status === 'confirmed' ? $cleaning : null,
                 'cleaned' => $out < 0, 'notes' => $notes, 'is_sample' => true,
             ]);
 
@@ -391,7 +423,7 @@ class SampleDataSeeder extends Seeder
                     'booking_id' => $booking->id, 'amount' => $payout,
                     'paid_on' => $this->today->addDays(min($in + 1, 0))->toDateString(),
                     'method' => $platform === 'direct' ? 'bank' : 'platform',
-                    'reference' => $platform === 'direct' ? 'LAWSON COTTAGE' : 'Airbnb payout',
+                    'reference' => $platform === 'direct' ? strtoupper(Str::afterLast((string) $guest, ' ')).' STAY' : ($platform === 'booking' ? 'Booking.com payout' : 'Airbnb payout'),
                     'recorded_by' => $this->userId, 'is_sample' => true,
                 ]);
             }
@@ -407,25 +439,26 @@ class SampleDataSeeder extends Seeder
         $add = fn (array $row) => Expense::query()->create($row + ['is_sample' => true]);
         $issue = fn (string $title) => Issue::query()->where('title', $title)->value('id');
 
-        foreach (['junction-flat' => 320, 'park-flat' => 200, 'hill-house' => 361] as $slug => $days) {
+        foreach (['junction-flat' => 320, 'park-flat' => 200, 'hill-house' => 361, 'ravenscourt-flat' => 240] as $slug => $days) {
             $add(['property_id' => $homes[$slug]->id, 'contact_id' => $contacts['gas']->id, 'category' => 'certificates', 'description' => 'Gas safety check and boiler service', 'supplier' => 'Mistry Heating and Gas', 'amount' => 9500, 'paid_on' => $ago($days)]);
         }
 
-        $add(['property_id' => $homes['junction-flat']->id, 'issue_id' => $issue('Water coming through the bathroom ceiling'), 'contact_id' => $contacts['plumber']->id, 'category' => 'repairs', 'description' => 'Emergency call-out: leak from the flat above', 'supplier' => 'Brooks Plumbing', 'amount' => 18000, 'paid_on' => $ago(24)]);
-        $add(['property_id' => $homes['junction-flat']->id, 'issue_id' => $issue('Shower not working'), 'contact_id' => $contacts['plumber']->id, 'category' => 'repairs', 'description' => 'New shower mixer cartridge', 'supplier' => 'Brooks Plumbing', 'amount' => 9500, 'paid_on' => $ago(21)]);
+        $add(['property_id' => $homes['park-flat']->id, 'issue_id' => $issue('Water coming through the bathroom ceiling'), 'contact_id' => $contacts['plumber']->id, 'category' => 'repairs', 'description' => 'Emergency call-out: leak from the flat above', 'supplier' => 'Brooks Plumbing', 'amount' => 18000, 'paid_on' => $ago(24)]);
+        $add(['property_id' => $homes['ravenscourt-flat']->id, 'issue_id' => $issue('Shower not working'), 'contact_id' => $contacts['plumber']->id, 'category' => 'repairs', 'description' => 'New shower mixer cartridge', 'supplier' => 'Brooks Plumbing', 'amount' => 9500, 'paid_on' => $ago(21)]);
         $add(['property_id' => $homes['park-flat']->id, 'issue_id' => $issue('Smell of gas in the kitchen'), 'contact_id' => $contacts['gas']->id, 'category' => 'repairs', 'description' => 'Replace cooker hose after gas leak', 'supplier' => 'Mistry Heating and Gas', 'amount' => 9500, 'paid_on' => $ago(11)]);
         $add(['property_id' => $homes['park-flat']->id, 'issue_id' => $issue('Washing machine won\'t spin'), 'contact_id' => $contacts['appliances']->id, 'category' => 'repairs', 'description' => 'Washing machine belt and pump (to pay when fitted)', 'supplier' => 'QuickFix Appliances', 'amount' => 6500, 'due_on' => $this->today->addDays(5)->toDateString()]);
         $add(['property_id' => $homes['hill-house']->id, 'issue_id' => $issue('Black mould in the main bedroom'), 'contact_id' => $contacts['damp']->id, 'category' => 'repairs', 'description' => 'Damp survey', 'supplier' => 'Hale Damp and Mould', 'amount' => 15000, 'due_on' => $this->today->addDays(2)->toDateString()]);
-        $add(['category' => 'insurance', 'description' => 'Landlord insurance, all three London homes (yearly)', 'supplier' => 'Sample Insurance Ltd', 'amount' => 126000, 'paid_on' => $ago(250)]);
+        $add(['category' => 'insurance', 'description' => 'Landlord insurance, the London homes (yearly)', 'supplier' => 'Sample Insurance Ltd', 'amount' => 126000, 'paid_on' => $ago(250)]);
         $add(['property_id' => $homes['surrey-hills-cottage']->id, 'category' => 'insurance', 'description' => 'Holiday let insurance (yearly)', 'supplier' => 'Sample Insurance Ltd', 'amount' => 54000, 'paid_on' => $ago(120)]);
         $add(['category' => 'professional', 'description' => 'Accountant: tax return', 'supplier' => 'Sample Accountants', 'amount' => 45000, 'paid_on' => $ago(300)]);
 
-        // Council tax for the two shared flats. Bills aren't included in the rent, but
-        // the council charges the owner when a home is let room by room.
+        // Council tax the owner pays: at the shared flats, because the council charges the
+        // owner when a home is let room by room (bills aren't included in the rent), and at
+        // Junction Flat while it takes short stays rather than a tenant by the month.
         foreach ([0, 1, 2] as $monthsAgo) {
             $on = $this->today->subMonthsNoOverflow($monthsAgo)->startOfMonth()->addDays(4)->min($this->today)->toDateString();
-            foreach (['junction-flat' => 9600, 'park-flat' => 8400] as $slug => $councilTax) {
-                $add(['property_id' => $homes[$slug]->id, 'category' => 'council_tax', 'description' => 'Council tax', 'supplier' => 'Wandsworth Council', 'amount' => $councilTax, 'paid_on' => $on]);
+            foreach (['junction-flat' => [9600, 'Wandsworth Council'], 'park-flat' => [8400, 'Wandsworth Council'], 'ravenscourt-flat' => [11100, 'Hammersmith and Fulham Council']] as $slug => [$councilTax, $council]) {
+                $add(['property_id' => $homes[$slug]->id, 'category' => 'council_tax', 'description' => 'Council tax', 'supplier' => $council, 'amount' => $councilTax, 'paid_on' => $on]);
             }
         }
 
@@ -434,23 +467,30 @@ class SampleDataSeeder extends Seeder
             if ($booking->status !== 'confirmed' || $booking->check_out->gt($this->today)) {
                 continue;
             }
-            $add(['property_id' => $booking->property_id, 'contact_id' => $contacts['cleaner']->id, 'category' => 'cleaning', 'description' => 'Changeover clean', 'supplier' => 'Hillside Cleaning', 'amount' => 5500, 'paid_on' => $booking->check_out->toDateString()]);
+            $cleaner = $booking->property_id === $homes['junction-flat']->id ? $contacts['flat_cleaner'] : $contacts['cleaner'];
+            $add(['property_id' => $booking->property_id, 'contact_id' => $cleaner->id, 'category' => 'cleaning', 'description' => 'Changeover clean', 'supplier' => $cleaner->company, 'amount' => (int) $booking->cleaning_fee, 'paid_on' => $booking->check_out->toDateString()]);
             if ($booking->platform !== 'direct' && $booking->total_amount && $booking->payout_amount) {
-                $add(['property_id' => $booking->property_id, 'category' => 'platform_fees', 'description' => 'Airbnb fee for '.$booking->check_in->format('j M').' stay', 'supplier' => 'Airbnb', 'amount' => $booking->total_amount - $booking->payout_amount, 'paid_on' => $booking->check_in->toDateString()]);
+                $site = $booking->platform === 'booking' ? 'Booking.com' : 'Airbnb';
+                $add(['property_id' => $booking->property_id, 'category' => 'platform_fees', 'description' => $site.' fee for '.$booking->check_in->format('j M').' stay', 'supplier' => $site, 'amount' => $booking->total_amount - $booking->payout_amount, 'paid_on' => $booking->check_in->toDateString()]);
             }
         }
     }
 
     private function enquiries($homes): void
     {
+        $ravenscourt = $homes['ravenscourt-flat'];
+        $room1 = $ravenscourt->rooms->firstWhere('slug', 'room-1');
         $junction = $homes['junction-flat'];
-        $room1 = $junction->rooms->firstWhere('slug', 'room-1');
 
-        Enquiry::query()->create(['type' => 'rent', 'property_id' => $junction->id, 'room_id' => $room1?->id, 'name' => 'Ella Thompson', 'email' => 'ella@example.com', 'phone' => '07700 900401', 'message' => "Hi, I'm a junior doctor starting at St George's in January and I'm looking for a room near the station. Is Room 1 still free? I don't smoke and I'm quiet.", 'move_in_on' => $this->today->addMonth()->startOfMonth()->addDays(9)->toDateString(), 'status' => 'new', 'created_at' => now()->subHours(20), 'is_sample' => true]);
+        Enquiry::query()->create(['type' => 'rent', 'property_id' => $ravenscourt->id, 'room_id' => $room1?->id, 'name' => 'Ella Thompson', 'email' => 'ella@example.com', 'phone' => '07700 900401', 'message' => "Hi, I'm a junior doctor starting at Charing Cross Hospital in January and I'm looking for a room nearby. Is Room 1 still free? I don't smoke and I'm quiet.", 'move_in_on' => $this->today->addMonth()->startOfMonth()->addDays(9)->toDateString(), 'status' => 'new', 'created_at' => now()->subHours(20), 'is_sample' => true]);
 
-        $kwame = Enquiry::query()->create(['type' => 'viewing', 'property_id' => $junction->id, 'room_id' => $room1?->id, 'name' => 'Kwame Asante', 'email' => 'kwame@example.com', 'phone' => '07700 900402', 'message' => 'Could I come and see the room one evening this week?', 'preferred_times' => [['date' => $this->today->addDays(3)->toDateString(), 'part' => 'evening']], 'status' => 'viewing', 'created_at' => now()->subDays(2), 'is_sample' => true]);
-        Viewing::query()->create(['enquiry_id' => $kwame->id, 'property_id' => $junction->id, 'room_id' => $room1?->id, 'name' => 'Kwame Asante', 'phone' => '07700 900402', 'email' => 'kwame@example.com', 'starts_at' => $this->today->addDays(3)->setTime(18, 30), 'status' => 'booked', 'is_sample' => true]);
-        Viewing::query()->create(['property_id' => $junction->id, 'room_id' => $room1?->id, 'name' => 'Ella Thompson', 'phone' => '07700 900401', 'email' => 'ella@example.com', 'starts_at' => $this->today->setTime(16, 0), 'status' => 'booked', 'notes' => 'Coming after her shift. Priya has said she can show her round if needed.', 'is_sample' => true]);
+        $kwame = Enquiry::query()->create(['type' => 'viewing', 'property_id' => $ravenscourt->id, 'room_id' => $room1?->id, 'name' => 'Kwame Asante', 'email' => 'kwame@example.com', 'phone' => '07700 900402', 'message' => 'Could I come and see the room one evening this week?', 'preferred_times' => [['date' => $this->today->addDays(3)->toDateString(), 'part' => 'evening']], 'status' => 'viewing', 'created_at' => now()->subDays(2), 'is_sample' => true]);
+        Viewing::query()->create(['enquiry_id' => $kwame->id, 'property_id' => $ravenscourt->id, 'room_id' => $room1?->id, 'name' => 'Kwame Asante', 'phone' => '07700 900402', 'email' => 'kwame@example.com', 'starts_at' => $this->today->addDays(3)->setTime(18, 30), 'status' => 'booked', 'is_sample' => true]);
+        Viewing::query()->create(['property_id' => $ravenscourt->id, 'room_id' => $room1?->id, 'name' => 'Ella Thompson', 'phone' => '07700 900401', 'email' => 'ella@example.com', 'starts_at' => $this->today->setTime(16, 0), 'status' => 'booked', 'notes' => 'Coming after her shift. Priya has said she can show her round if needed.', 'is_sample' => true]);
+
+        // Junction Flat can be rented by the month or booked for a short stay: someone asking each way.
+        Enquiry::query()->create(['type' => 'short_stay', 'property_id' => $junction->id, 'name' => 'Aiden Walsh', 'email' => 'aiden@example.com', 'phone' => '07700 900403', 'message' => 'Hi, is the flat free for a week over the February half term? Two adults and two children, visiting grandparents in Wandsworth.', 'check_in' => $this->today->addDays(60)->toDateString(), 'check_out' => $this->today->addDays(67)->toDateString(), 'guests' => 4, 'status' => 'new', 'created_at' => now()->subHours(6), 'is_sample' => true]);
+        Enquiry::query()->create(['type' => 'rent', 'property_id' => $junction->id, 'name' => 'Ruth Adeyemi', 'email' => 'ruth@example.com', 'message' => "Hello, could we rent the whole flat by the month? We're three friends who all work in central London. How much would the bills be on top of the rent?", 'move_in_on' => $this->today->addMonthsNoOverflow(3)->startOfMonth()->toDateString(), 'status' => 'new', 'created_at' => now()->subDays(1)->subHours(5), 'is_sample' => true]);
 
         Enquiry::query()->create(['type' => 'short_stay', 'property_id' => $homes['surrey-hills-cottage']->id, 'name' => 'Lucy Grant', 'email' => 'lucy@example.com', 'message' => 'Is the cottage free for a weekend in February? It would be two of us, for walking.', 'check_in' => $this->today->addDays(40)->toDateString(), 'check_out' => $this->today->addDays(42)->toDateString(), 'guests' => 2, 'status' => 'replied', 'created_at' => now()->subDays(4), 'is_sample' => true]);
         Enquiry::query()->create(['type' => 'general', 'property_id' => $homes['hill-house']->id, 'name' => 'Ben Clarke', 'email' => 'ben@example.com', 'message' => 'Does the house come with parking? Please let me know when it is next available.', 'status' => 'new', 'created_at' => now()->subDays(1)->subHours(3), 'is_sample' => true]);
@@ -460,7 +500,7 @@ class SampleDataSeeder extends Seeder
     {
         $petAsked = $this->today->subDays(5);
 
-        Task::query()->create(['title' => 'Take photos of Room 1 at Junction Flat for the advert', 'due_on' => $this->today->addDay()->toDateString(), 'created_by' => $this->userId, 'is_sample' => true]);
+        Task::query()->create(['title' => 'Take photos of Room 1 at Ravenscourt Flat for the advert', 'due_on' => $this->today->addDay()->toDateString(), 'created_by' => $this->userId, 'is_sample' => true]);
         Task::query()->create(['title' => 'Answer Jess about the dog', 'details' => 'Tenants can ask to keep a pet, and the answer is due within 28 days. You can only say no for a good reason, for example if the lease of the building forbids pets. Check the council lease for Park Flat first.', 'due_on' => $petAsked->addDays(28)->toDateString(), 'taskable_type' => 'tenancy', 'taskable_id' => $tenancies['jess']->id, 'created_by' => $this->userId, 'is_sample' => true]);
         Task::query()->create(['title' => 'Get quotes for a new boiler at Hill House', 'details' => 'It keeps breaking down. Ask Kiran and one other Gas Safe engineer.', 'due_on' => $this->today->addDays(14)->toDateString(), 'created_by' => $this->userId, 'is_sample' => true]);
         Task::query()->create(['title' => 'Advertise Tom\'s room at Park Flat', 'details' => 'Tom has given notice. Set the rent before advertising: under the new rules you cannot accept offers above the advertised rent.', 'due_on' => $this->today->addDays(21)->toDateString(), 'taskable_type' => 'tenancy', 'taskable_id' => $tenancies['tom']->id, 'created_by' => $this->userId, 'is_sample' => true]);

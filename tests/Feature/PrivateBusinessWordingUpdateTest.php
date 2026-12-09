@@ -25,7 +25,7 @@ it('words homes added before the change exactly like new ones', function () {
     Property::query()->get()->each(fn (Property $home) => $home->update([
         'description' => strtr($home->description, array_flip($update::SENTENCES)),
     ]));
-    expect(Property::query()->where('description', 'like', '%family who own%')->count())->toBe(2);
+    expect(Property::query()->where('description', 'like', '%family who own%')->count())->toBe(3);
 
     $update->up();
     $update->up();   // safe to run twice

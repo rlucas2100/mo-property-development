@@ -97,7 +97,8 @@ it('gives the calendar its events and the money page its spreadsheet', function 
 
 it('opens every public page', function () {
     $home = Property::query()->where('slug', 'junction-flat')->firstOrFail();
-    $room = $home->rooms()->firstOrFail();
+    $shared = Property::query()->where('slug', 'park-flat')->firstOrFail();   // let room by room
+    $room = $shared->rooms()->firstOrFail();
     $area = Area::query()->firstOrFail();
     $token = Tenancy::query()->where('status', 'active')->firstOrFail()->issuePortalToken();
 
@@ -106,7 +107,7 @@ it('opens every public page', function () {
         route('properties.index') => 'site/Homes',
         route('short-stays') => 'site/Homes',
         route('properties.show', $home) => 'site/HomeDetail',
-        route('rooms.show', [$home, $room]) => 'site/RoomDetail',
+        route('rooms.show', [$shared, $room]) => 'site/RoomDetail',
         route('london') => 'site/Region',
         route('surrey') => 'site/Region',
         route('areas.show', $area) => 'site/Area',

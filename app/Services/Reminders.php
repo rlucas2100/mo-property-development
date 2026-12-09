@@ -167,7 +167,7 @@ class Reminders
 
     private function shortLets(CarbonImmutable $today): void
     {
-        Property::query()->where('status', '!=', 'archived')->where('let_type', 'short_stay')->get()
+        Property::query()->where('status', '!=', 'archived')->takesShortStays()->with('area')->get()
             ->each(function (Property $property) use ($today) {
                 $status = $this->shortLets->status($property, $today->year);
                 if (! $status['applies'] || ! in_array($status['level'], ['close', 'over'], true)) {
