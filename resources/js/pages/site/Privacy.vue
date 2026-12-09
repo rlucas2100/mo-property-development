@@ -30,9 +30,9 @@ const months = computed(() =>
         <section aria-labelledby="who">
             <h2 id="who">Who we are</h2>
             <p>
-                {{ site?.brand }} is a family business that lets rooms and
-                homes. We decide how your personal information is used, so in
-                data protection law we are the "controller".
+                {{ site?.brand }} is a privately owned business that lets rooms
+                and homes. We decide how your personal information is used, so
+                in data protection law we are the "controller".
             </p>
             <p>
                 To ask anything about your information,

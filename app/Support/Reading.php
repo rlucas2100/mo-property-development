@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Reading settings for people who find dense text hard (Mohit is dyslexic).
+ * Reading settings for people who find dense text hard, such as people with dyslexia.
  * Stored per person in users.preferences['reading']; visitors keep theirs in
  * the browser (localStorage) and the same CSS classes apply.
  */

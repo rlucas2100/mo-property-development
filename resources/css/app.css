@@ -183,7 +183,7 @@
     --color-bad-soft: #3d1619;
 }
 
-/* Reading settings (Mohit is dyslexic; anyone can change these from the "Aa" button). */
+/* Reading settings (dyslexia-friendly; anyone can change these from the "Aa" button). */
 html.reading-font-atkinson {
     --font-sans: var(--font-atkinson);
 }

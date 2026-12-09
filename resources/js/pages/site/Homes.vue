@@ -24,7 +24,7 @@ const title = computed(() =>
 const intro = computed(() =>
     shortStays.value
         ? 'Book a whole home for a weekend away or a longer break. Pick your dates and we will confirm within a day.'
-        : 'Rooms in shared flats and houses, whole flats and family houses, and a cottage for short stays. Every home is looked after by the family who own it.',
+        : 'Rooms in shared flats and houses, whole flats and family houses, and a cottage for short stays. Every home is privately owned and looked after by us, not an agency.',
 );
 const mapped = computed(() =>
     props.homes.filter((home) => home.lat !== null && home.lng !== null),

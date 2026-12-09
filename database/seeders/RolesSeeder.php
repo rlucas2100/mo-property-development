@@ -9,8 +9,8 @@ use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Who can do what. The owner can do everything (see AppServiceProvider); the other
- * roles are for family members, a helper who does repairs and bookings, and an
- * accountant who only needs to see the money. Safe to run again.
+ * roles are for a manager who helps run things, a helper who does repairs and
+ * bookings, and an accountant who only needs to see the money. Safe to run again.
  */
 class RolesSeeder extends Seeder
 {

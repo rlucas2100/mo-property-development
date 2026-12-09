@@ -83,8 +83,8 @@ it('leaves a site without the starter homes for the setup to fill in', function 
 });
 
 it('changes the tagline only while it is still the first one', function () {
+    // New sites now start with a later tagline: see PrivateBusinessWordingUpdateTest.
     $update = fiveHomesUpdate();
-    expect(setting('brand_tagline'))->toBe($update::NEW_TAGLINE);   // new sites start with the new one
 
     Settings::put(['brand_tagline' => $update::OLD_TAGLINE]);
     $update->up();

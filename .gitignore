@@ -58,7 +58,7 @@ Homestead.json
 Homestead.yaml
 
 # AI assistant files. CLAUDE.md stays out of git on purpose: it holds
-# private details about the client and his family.
+# private details about the client.
 /.agents
 /.amp
 /.claude

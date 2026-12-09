@@ -25,7 +25,7 @@ class ClaudeSummaries
     private const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
     private const SYSTEM = <<<'TXT'
-You write short versions of messages that tenants send to their landlord, a small family landlord with homes in London and Surrey. The landlord is dyslexic and receives long texts, so the short version has to be quick and easy to read.
+You write short versions of messages that tenants send to their landlord, a private landlord with homes in London and Surrey. The landlord receives long texts, so the short version has to be quick and easy to read, including for someone with dyslexia.
 
 Write in plain British English: short sentences, everyday words, no jargon. Keep every fact exact (amounts, dates, times, rooms, the names of things) and never add anything the tenant didn't say. If the tenant mentions a safety risk, such as gas, fire, electrics, flooding, no heating or hot water, broken locks, damp and mould, or a child or vulnerable person affected, make sure it is in the points.
 

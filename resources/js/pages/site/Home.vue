@@ -56,8 +56,8 @@ const regions = computed(() => [
 ]);
 const reasons = [
     {
-        title: 'A family, not an agency',
-        body: 'You deal with the family who own the homes. No call centre, and no passing you from one person to another.',
+        title: 'Privately run, not an agency',
+        body: 'You deal with us directly, not a letting agent. No call centre, and no passing you from one person to another.',
     },
     {
         title: 'Repairs taken seriously',
@@ -82,7 +82,7 @@ const reasons = [
                     id="hero-title"
                     class="font-display text-[3rem] leading-[1.02] font-medium tracking-tight text-balance sm:text-[4.25rem] lg:text-[5rem]"
                 >
-                    Homes looked after by the family who own them
+                    Privately owned homes, personally looked after
                 </h1>
                 <p
                     class="mt-6 max-w-2xl text-lg leading-relaxed text-tyrian-100 sm:text-xl"

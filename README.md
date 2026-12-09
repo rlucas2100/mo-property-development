@@ -1,10 +1,11 @@
-# MoLiving
+# MoLiving — Property Management & Booking Platform
 
-A property website and an all-in-one admin for a family landlord business:
-rooms, flats and houses across London, from Clapham Junction and the commons
-to Hammersmith and the river at London Bridge, and a cottage in the Surrey
-Hills for short stays. It is made to be easy to read and use, including for
-people with dyslexia.
+A bespoke web application for managing residential lettings and short-term
+accommodation. Combines property listings, interactive maps and live
+availability with a private dashboard for tenant communications, maintenance,
+rent tracking, regulatory compliance and Airbnb calendar synchronisation.
+Includes integrated accessibility tools, analytics and an app-like mobile
+experience.
 
 Live address, once uploaded: https://www.ryanlucas.co.uk/mohit
 

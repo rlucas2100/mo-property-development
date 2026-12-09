@@ -15,8 +15,8 @@ const phoneUrl = computed(() => telUrl(site.value?.phone));
 <template>
     <ContentPage
         title="About us"
-        intro="We're a small family business. We let rooms and homes across London, from Hammersmith to London Bridge, and a cottage in the Surrey Hills, and we look after every one of them ourselves."
-        read-text="About us. We're a small family business. We let rooms and homes across London, from Hammersmith to London Bridge, and a cottage in the Surrey Hills, and we look after every one of them ourselves."
+        intro="We're a privately owned lettings business. We let rooms and homes across London, from Hammersmith to London Bridge, and a cottage in the Surrey Hills, and we look after every one of them ourselves."
+        read-text="About us. We're a privately owned lettings business. We let rooms and homes across London, from Hammersmith to London Bridge, and a cottage in the Surrey Hills, and we look after every one of them ourselves."
     >
         <div class="aspect-[16/7] overflow-hidden rounded-2xl">
             <PlaceholderArt kind="semi" />
@@ -25,13 +25,14 @@ const phoneUrl = computed(() => telUrl(site.value?.phone));
         <section aria-labelledby="who">
             <h2 id="who">Who we are</h2>
             <p>
-                The homes belong to our family.
+                The homes are privately owned, and we manage them ourselves
+                instead of using a letting agent.
                 <template v-if="site?.contactName"
-                    >{{ site.contactName }} looks after them day to day, with
-                    help from the family.</template
+                    >{{ site.contactName }} looks after them day to
+                    day.</template
                 >
-                When you message us, you're talking to the people who own your
-                home, not to an agent.
+                When you message us, you're dealing directly with your landlord,
+                not an agent.
             </p>
         </section>
 

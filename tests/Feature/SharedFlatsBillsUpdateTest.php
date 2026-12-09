@@ -43,6 +43,8 @@ it('words homes added before the change exactly like new ones', function () {
     $flats->each(fn (Property $flat) => wordAsFirstWritten($flat, $update));
 
     $update->up();
+    // A site this old also gets the later update that stops calling the homes a family's.
+    (require database_path('migrations/2026_12_09_100001_worded_as_a_private_business.php'))->up();
 
     expect($flats)->toHaveCount(2);
     foreach ($flats as $flat) {

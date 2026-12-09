@@ -30,7 +30,7 @@ const brand = computed(() => page.props.site?.brand ?? page.props.name);
                 </p>
             </div>
             <p class="text-sm text-tyrian-200">
-                For the family and the people who help run the homes.
+                For the owner and the people who help run the homes.
             </p>
         </aside>
 

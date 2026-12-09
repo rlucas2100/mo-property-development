@@ -208,7 +208,7 @@ function submit(): void {
                             {
                                 value: 'blocked',
                                 label: 'Dates blocked off',
-                                hint: 'For repairs, family or a break.',
+                                hint: 'For repairs, your own use or a break.',
                             },
                             ...(booking
                                 ? [{ value: 'cancelled', label: 'Cancelled' }]

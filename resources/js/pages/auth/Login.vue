@@ -16,7 +16,7 @@ import { request } from '@/routes/password';
 defineOptions({
     layout: {
         title: 'Sign in',
-        description: 'For the family and the team who look after the homes.',
+        description: 'For the owner and the team who look after the homes.',
     },
 });
 
