@@ -40,6 +40,8 @@ Route::get('search', SearchController::class)->name('search');
 Route::put('reading', [ReadingController::class, 'update'])->name('reading.update');
 Route::get('guide', [GuideController::class, 'index'])->name('guide');
 Route::get('guide/{topic}', [GuideController::class, 'show'])->name('guide.show');
+Route::get('agent-guide', [GuideController::class, 'agents'])->name('agent-guide');
+Route::get('agent-guide/{topic}', [GuideController::class, 'agent'])->name('agent-guide.show');
 
 // Messages from tenants, with their short versions.
 Route::middleware('can:manage messages')->group(function () {

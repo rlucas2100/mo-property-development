@@ -494,6 +494,10 @@ class SampleDataSeeder extends Seeder
 
         Enquiry::query()->create(['type' => 'short_stay', 'property_id' => $homes['surrey-hills-cottage']->id, 'name' => 'Lucy Grant', 'email' => 'lucy@example.com', 'message' => 'Is the cottage free for a weekend in February? It would be two of us, for walking.', 'check_in' => $this->today->addDays(40)->toDateString(), 'check_out' => $this->today->addDays(42)->toDateString(), 'guests' => 2, 'status' => 'replied', 'created_at' => now()->subDays(4), 'is_sample' => true]);
         Enquiry::query()->create(['type' => 'general', 'property_id' => $homes['hill-house']->id, 'name' => 'Ben Clarke', 'email' => 'ben@example.com', 'message' => 'Does the house come with parking? Please let me know when it is next available.', 'status' => 'new', 'created_at' => now()->subDays(1)->subHours(3), 'is_sample' => true]);
+
+        // Landlords asking to have their own homes let or looked after (the Landlords page).
+        Enquiry::query()->create(['type' => 'landlord', 'name' => 'Margaret Osei', 'email' => 'margaret@example.com', 'phone' => '07700 900404', 'message' => "I'm moving to Edinburgh for work next year and want to keep my flat near Battersea Park. Could you find a tenant and look after it while I'm away?", 'details' => ['service' => 'full_management', 'area' => 'Battersea, SW11', 'property_type' => 'flat', 'bedrooms' => 2, 'situation' => 'empty', 'homes' => 1], 'status' => 'new', 'created_at' => now()->subHours(9), 'is_sample' => true]);
+        Enquiry::query()->create(['type' => 'landlord', 'name' => 'Daniel Brooks', 'email' => 'daniel@example.com', 'message' => 'We have two houses in Guildford. The tenants in one are leaving in March. What would you charge to find new tenants?', 'details' => ['service' => 'tenant_find', 'area' => 'Guildford, GU1', 'property_type' => 'house', 'bedrooms' => 3, 'situation' => 'let', 'homes' => 2], 'status' => 'replied', 'created_at' => now()->subDays(3), 'is_sample' => true]);
     }
 
     private function tasks(array $tenancies): void

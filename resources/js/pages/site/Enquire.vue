@@ -30,6 +30,7 @@ type EnquiryType = 'rent' | 'viewing' | 'short_stay' | 'general';
 const props = defineProps<{
     homes: Home[];
     types: { value: EnquiryType; label: string }[];
+    landlordsUrl: string | null;
     initial: {
         type: EnquiryType;
         property_id: number | null;
@@ -188,6 +189,14 @@ const firstError = computed(() => Object.values(form.errors)[0] ?? null);
         <p class="mt-3 text-lg text-muted-foreground">
             Ask about a room, book a viewing or check dates for a short stay. We
             usually reply within a day.
+        </p>
+        <p v-if="landlordsUrl" class="mt-3 text-muted-foreground">
+            Own a home you'd like us to let or look after?
+            <Link
+                :href="landlordsUrl"
+                class="font-medium text-tyrian-600 underline underline-offset-4 dark:text-tyrian-300"
+                >Read our page for landlords</Link
+            >.
         </p>
 
         <form

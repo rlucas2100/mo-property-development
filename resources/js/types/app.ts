@@ -11,6 +11,7 @@ export type SiteInfo = {
     emergency: string | null;
     home: string;
     noindex: boolean;
+    agency: boolean;
     year: number;
 };
 
@@ -79,7 +80,8 @@ export type ArtKind =
     | 'riverside'
     | 'semi'
     | 'cottage'
-    | 'terrace';
+    | 'terrace'
+    | 'shopfront';
 
 export type Availability = {
     state: 'available' | 'soon' | 'let' | 'stay';

@@ -160,6 +160,23 @@ final class Catalog
         'viewing' => 'Viewing request',
         'short_stay' => 'Short stay',
         'general' => 'General question',
+        'landlord' => 'Landlord services',     // from the Landlords page, not the Enquire page
+    ];
+
+    /** What a landlord can ask us to do for their home, on the Landlords page. */
+    public const AGENCY_SERVICES = [
+        'tenant_find' => 'Find a tenant',
+        'rent_collection' => 'Find a tenant and collect the rent',
+        'full_management' => 'Full management',
+        'short_stays' => 'Short stays',
+        'not_sure' => 'Not sure yet',
+    ];
+
+    /** Whether a landlord's home is let at the moment. */
+    public const AGENCY_SITUATIONS = [
+        'empty' => 'Empty, or will be soon',
+        'let' => 'Let to tenants now',
+        'owner' => 'The owner lives there',
     ];
 
     public const ENQUIRY_STATUSES = [

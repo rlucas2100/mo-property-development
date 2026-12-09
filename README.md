@@ -18,6 +18,9 @@ Live address, once uploaded: https://www.ryanlucas.co.uk/mohit
   by the month and for short stays.
 - London and Surrey area pages with maps, transport links and places nearby.
 - Enquiries, viewing requests and short-stay requests, with spam filtering.
+- A page for landlords who'd like their own homes let or looked after for a
+  fee. It asks them to register their interest until the fees and the redress
+  scheme are filled in under Settings, then shows both and takes enquiries.
 - Search-engine friendly addresses, structured data and a sitemap. Search
   engines are kept away until the content is approved (`SITE_NOINDEX`).
 - A private page for each tenant: their rent, their repairs, reporting a
@@ -41,6 +44,10 @@ Live address, once uploaded: https://www.ryanlucas.co.uk/mohit
   occupancy and repairs, with CSV and PDF downloads.
 - **Landlord guide:** the Renters' Rights Act, what lodgers can and can't
   expect, and other rules in plain English, with links to GOV.UK (checked
+  December 2026).
+- **Agent guide:** what it takes to let and manage other people's homes, and
+  to sell homes: redress and client money schemes, publishing fees, terms of
+  business, opening a shop as an office, and money laundering checks (checked
   December 2026).
 - **People:** owner, manager, helper and viewer roles, two-factor sign-in and
   passkeys.

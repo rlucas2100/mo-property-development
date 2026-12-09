@@ -860,6 +860,7 @@ class AnalyticsDemoSeeder extends Seeder
             'thanks' => $page('enquiries.thanks', [], 'page', 12),
             'tenants' => $page('tenants.help', [], 'page', 50),
             'about' => $page('about', [], 'page', 32),
+            'landlords' => $page('landlords', [], 'page', 64),
             'properties' => [],
             'rooms' => [],
             'areas' => [],
@@ -929,7 +930,7 @@ class AnalyticsDemoSeeder extends Seeder
         $listing = $page['kind'] === 'room' ? $home.'/'.substr($page['path'], strrpos($page['path'], '/') + 1) : $home;
 
         $choice = match (true) {
-            $page['route'] === 'home' => $this->pick(['homes' => 38, 'property' => 34, 'region' => 9, 'stays' => 7, 'about' => 7, 'tenants' => 5]),
+            $page['route'] === 'home' => $this->pick(['homes' => 38, 'property' => 34, 'region' => 9, 'stays' => 7, 'about' => 7, 'tenants' => 5, 'landlords' => 3]),
             $page['route'] === 'properties.index' => $this->pick(['property' => 82, 'stays' => 8, 'home' => 10]),
             $page['route'] === 'short-stays' => $this->pick(['cottage' => 50, 'flat' => 38, 'home' => 12]),
             $page['route'] === 'london' || $page['route'] === 'surrey' => $this->pick(['area' => 50, 'property' => 40, 'homes' => 10]),

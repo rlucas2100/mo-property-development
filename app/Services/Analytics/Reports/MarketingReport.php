@@ -256,11 +256,15 @@ class MarketingReport extends Report
             ->values()->all();
     }
 
-    /** Enquiry -> viewing -> tenancy, and short-stay enquiry -> direct booking, in this period. */
+    /**
+     * Enquiry -> viewing -> tenancy, and short-stay enquiry -> direct booking, in this period.
+     * Landlords asking us to let their homes (2) are in neither.
+     */
     private function funnel(): array
     {
-        $counts = $this->stepQuery()->selectRaw("stage, CASE WHEN enquiry_type = 'short_stay' THEN 1 ELSE 0 END as short, COUNT(*) as n")
-            ->groupByRaw("stage, CASE WHEN enquiry_type = 'short_stay' THEN 1 ELSE 0 END")->get();
+        $kind = "CASE WHEN enquiry_type = 'short_stay' THEN 1 WHEN enquiry_type = 'landlord' THEN 2 ELSE 0 END";
+        $counts = $this->stepQuery()->selectRaw("stage, {$kind} as short, COUNT(*) as n")
+            ->groupByRaw("stage, {$kind}")->get();
         $n = fn (string $stage, ?bool $short = null) => (int) $counts->where('stage', $stage)
             ->when($short !== null, fn ($c) => $c->where('short', $short ? 1 : 0))->sum('n');
 

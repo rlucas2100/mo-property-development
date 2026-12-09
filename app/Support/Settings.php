@@ -37,6 +37,13 @@ final class Settings
         // Text message alerts (each person chooses theirs under Account > Alerts).
         'sms_enabled' => true,
         'sms_monthly_cap' => 150,           // texts a month for everyone together; 0 = no limit
+        // Letting and managing homes for other landlords: the Landlords page. Until the
+        // fees and the redress scheme are filled in, it asks landlords to register interest.
+        'agency_enabled' => true,
+        'agency_fees' => '',                // one per line, "What it's for: the fee, including VAT"
+        'agency_redress' => '',             // e.g. The Property Ombudsman, membership number
+        'agency_cmp' => '',                 // client money protection scheme, membership number
+        'agency_cmp_url' => '',             // a link to the scheme's certificate
     ];
 
     public static function get(string $key, mixed $default = null): mixed

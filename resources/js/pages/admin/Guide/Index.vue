@@ -1,25 +1,28 @@
 <script setup lang="ts">
+/* The contents of a guide: the landlord guide or the agent guide. */
 import { Link } from '@inertiajs/vue3';
 import GuideIcon from '@/components/admin/GuideIcon.vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
-import { show } from '@/routes/admin/guide';
 
 defineProps<{
-    topics: { key: string; title: string; icon: string; short: string }[];
-    checked: string;
+    book: { title: string; description: string; note: string };
+    topics: {
+        key: string;
+        title: string;
+        icon: string;
+        short: string;
+        url: string;
+    }[];
 }>();
 </script>
 
 <template>
-    <PageHeader
-        title="Landlord guide"
-        :description="`The rules for letting in England, in plain words, with what to do next. Checked against GOV.UK on ${checked}.`"
-    />
+    <PageHeader :title="book.title" :description="book.description" />
 
     <ul class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <li v-for="topic in topics" :key="topic.key">
             <Link
-                :href="show.url(topic.key)"
+                :href="topic.url"
                 class="group flex h-full gap-4 rounded-xl border border-border bg-card p-5 transition-colors hover:border-tyrian-400"
             >
                 <span
@@ -41,8 +44,6 @@ defineProps<{
     </ul>
 
     <p class="mt-8 max-w-3xl text-sm text-muted-foreground">
-        This is general information, not legal advice. Rules change, so check
-        the GOV.UK links on each page, and talk to a solicitor or a landlord
-        association before serving any notice.
+        {{ book.note }}
     </p>
 </template>

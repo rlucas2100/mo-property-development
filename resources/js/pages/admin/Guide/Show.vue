@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* One topic of a guide: the landlord guide or the agent guide. */
 import { Link } from '@inertiajs/vue3';
 import { CircleCheck, ExternalLink } from '@lucide/vue';
 import { computed } from 'vue';
@@ -7,10 +8,9 @@ import PageHeader from '@/components/admin/PageHeader.vue';
 import Panel from '@/components/admin/Panel.vue';
 import Prose from '@/components/Prose.vue';
 import ReadAloudButton from '@/components/ReadAloudButton.vue';
-import { guide } from '@/routes/admin';
-import { show } from '@/routes/admin/guide';
 
 const props = defineProps<{
+    book: { title: string; url: string };
     topic: {
         key: string;
         title: string;
@@ -21,7 +21,13 @@ const props = defineProps<{
         actions: string[];
         links: { label: string; url: string }[];
     };
-    related: { key: string; title: string; icon: string; short: string }[];
+    related: {
+        key: string;
+        title: string;
+        icon: string;
+        short: string;
+        url: string;
+    }[];
     checked: string;
 }>();
 
@@ -43,7 +49,7 @@ const spoken = computed(() =>
     <PageHeader
         :title="topic.title"
         :description="topic.short"
-        :back="{ href: guide.url(), label: 'Landlord guide' }"
+        :back="{ href: book.url, label: book.title }"
     >
         <template #actions>
             <ReadAloudButton :text="spoken" label="Read this page aloud" />
@@ -128,7 +134,7 @@ const spoken = computed(() =>
                 <ul class="space-y-3">
                     <li v-for="r in related" :key="r.key">
                         <Link
-                            :href="show.url(r.key)"
+                            :href="r.url"
                             class="group flex items-start gap-3"
                         >
                             <GuideIcon

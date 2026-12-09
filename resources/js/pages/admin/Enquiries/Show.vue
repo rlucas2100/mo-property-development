@@ -3,6 +3,7 @@ import { Link, router, useForm } from '@inertiajs/vue3';
 import {
     CalendarDays,
     Copy,
+    Store,
     Mail,
     MessageCircle,
     MessageSquareText,
@@ -32,7 +33,7 @@ import type { HomeOption, Option } from '@/types';
 const props = defineProps<{
     enquiry: {
         id: number;
-        type: 'rent' | 'viewing' | 'short_stay' | 'general';
+        type: 'rent' | 'viewing' | 'short_stay' | 'general' | 'landlord';
         typeLabel: string;
         name: string;
         email: string | null;
@@ -49,11 +50,13 @@ const props = defineProps<{
         checkIn: string | null;
         checkOut: string | null;
         guests: number | null;
+        answers: { label: string; value: string }[];
         propertyId: number | null;
         roomId: number | null;
         rent: string | null;
     };
     viewings: { id: number; startsAt: string; status: string }[];
+    agentGuideUrl: string | null;
     replies: { label: string; text: string }[];
     homes: HomeOption[];
     options: { statuses: Option[] };
@@ -66,9 +69,13 @@ const place = computed(() =>
 const firstName = e.name.split(' ')[0];
 
 const reply = ref('');
-const subject = computed(() =>
-    place.value ? `Your enquiry about ${place.value}` : 'Your enquiry',
-);
+const subject = computed(() => {
+    if (e.type === 'landlord') {
+        return 'Letting and looking after your home';
+    }
+
+    return place.value ? `Your enquiry about ${place.value}` : 'Your enquiry';
+});
 const sendLinks = computed(() =>
     [
         {
@@ -186,6 +193,12 @@ const viewingState: Record<string, string> = {
                     />
                 </template>
                 <dl class="mb-4 grid gap-3 sm:grid-cols-2">
+                    <div v-for="answer in enquiry.answers" :key="answer.label">
+                        <dt class="text-sm text-muted-foreground">
+                            {{ answer.label }}
+                        </dt>
+                        <dd class="font-medium">{{ answer.value }}</dd>
+                    </div>
                     <div v-if="place">
                         <dt class="text-sm text-muted-foreground">About</dt>
                         <dd class="font-medium">
@@ -298,6 +311,18 @@ const viewingState: Record<string, string> = {
         </div>
 
         <div class="space-y-6">
+            <Panel
+                v-if="agentGuideUrl"
+                title="Before you take on a home"
+                description="A landlord would like you to let or look after their home. The agent guide lists what the law asks of you first."
+            >
+                <Button as-child variant="outline" class="min-h-10">
+                    <Link :href="agentGuideUrl"
+                        ><Store /> Open the checklist</Link
+                    >
+                </Button>
+            </Panel>
+
             <Panel title="Contact">
                 <dl class="space-y-3">
                     <div v-if="enquiry.phone">

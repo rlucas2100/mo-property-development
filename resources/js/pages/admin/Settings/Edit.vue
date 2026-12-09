@@ -15,6 +15,8 @@ import type { SmsStatus } from '@/components/admin/settings/SmsSettings.vue';
 import { Button } from '@/components/ui/button';
 import { copyText } from '@/lib/clipboard';
 import { plural } from '@/lib/format';
+import { landlords } from '@/routes';
+import { agentGuide } from '@/routes/admin';
 import {
     destroy as clearSample,
     refresh as refreshSample,
@@ -46,6 +48,11 @@ type Settings = {
     analytics_summary_months: number;
     sms_enabled: boolean;
     sms_monthly_cap: number;
+    agency_enabled: boolean;
+    agency_fees: string | null;
+    agency_redress: string | null;
+    agency_cmp: string | null;
+    agency_cmp_url: string | null;
 };
 
 const props = defineProps<{
@@ -106,6 +113,16 @@ const emails = useForm({
 
 const money = useForm({ mtd_enabled: s.mtd_enabled });
 
+const agency = useForm({
+    agency_enabled: s.agency_enabled,
+    agency_fees: text(s.agency_fees),
+    agency_redress: text(s.agency_redress),
+    agency_cmp: text(s.agency_cmp),
+    agency_cmp_url: text(s.agency_cmp_url),
+});
+/* As saved: the Landlords page takes enquiries once both are filled in. */
+const agencyOpen = Boolean(s.agency_fees?.trim() && s.agency_redress?.trim());
+
 const visitors = useForm({
     analytics_enabled: s.analytics_enabled,
     analytics_raw_days: s.analytics_raw_days,
@@ -133,6 +150,7 @@ const sections = [
     { id: 'emails', label: 'Emails' },
     { id: 'texts', label: 'Text alerts' },
     { id: 'money', label: 'Money and payments' },
+    { id: 'agency', label: 'For other landlords' },
     { id: 'visitors', label: 'Visitor statistics' },
     { id: 'automatic', label: 'Automatic jobs' },
     ...(sampleTotal ? [{ id: 'sample', label: 'Sample data' }] : []),
@@ -405,6 +423,99 @@ const sections = [
                         <Copy /> Copy the webhook link for Stripe
                     </Button>
                 </div>
+            </Panel>
+
+            <Panel
+                id="agency"
+                title="Letting and managing for other landlords"
+                description="The Landlords page, where owners can ask you to let or look after their homes for a fee."
+                class="scroll-mt-20"
+            >
+                <SettingsForm :form="agency">
+                    <FormCheck
+                        v-model="agency.agency_enabled"
+                        label="Show the Landlords page on the website"
+                        hint="It's in the menu as Landlords, and in the footer."
+                    />
+                    <p
+                        class="flex items-start gap-2 rounded-lg px-4 py-3"
+                        :class="
+                            agencyOpen
+                                ? 'bg-good-soft text-good'
+                                : 'bg-warn-soft text-warn'
+                        "
+                    >
+                        <component
+                            :is="agencyOpen ? CircleCheck : CircleAlert"
+                            class="mt-0.5 size-5 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span>{{
+                            agencyOpen
+                                ? 'The page shows your fees and schemes, and asks landlords to get in touch.'
+                                : 'Until your fees and your redress scheme are filled in and saved, the page only asks landlords to register their interest. The law asks agents to publish both before taking on any home.'
+                        }}</span>
+                    </p>
+                    <FormTextarea
+                        v-model="agency.agency_fees"
+                        label="Your fees for landlords"
+                        optional
+                        hint="One fee a line, including VAT, like this: Finding a tenant: one month's rent, including VAT"
+                        :rows="5"
+                        :maxlength="3000"
+                        :error="agency.errors.agency_fees"
+                    />
+                    <FormText
+                        v-model="agency.agency_redress"
+                        label="Your redress scheme"
+                        optional
+                        hint="Its name and your membership number. Every letting and managing agent must belong to one."
+                        :maxlength="200"
+                        :error="agency.errors.agency_redress"
+                    />
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <FormText
+                            v-model="agency.agency_cmp"
+                            label="Your client money protection scheme"
+                            optional
+                            hint="Its name and your membership number. Needed if you hold landlords' or tenants' money."
+                            :maxlength="200"
+                            :error="agency.errors.agency_cmp"
+                        />
+                        <FormText
+                            v-model="agency.agency_cmp_url"
+                            label="Link to your certificate"
+                            type="url"
+                            inputmode="url"
+                            optional
+                            hint="The scheme gives you one. It must be on your website."
+                            :maxlength="500"
+                            :error="agency.errors.agency_cmp_url"
+                        />
+                    </div>
+                </SettingsForm>
+                <p
+                    class="mt-5 border-t border-border pt-4 text-muted-foreground"
+                >
+                    New to this? The
+                    <Link
+                        :href="agentGuide.url()"
+                        class="font-medium text-primary underline underline-offset-4"
+                        >agent guide</Link
+                    >
+                    explains what to sort out first.
+                    <template v-if="s.agency_enabled">
+                        <a
+                            :href="landlords.url()"
+                            target="_blank"
+                            rel="noopener"
+                            class="font-medium text-primary underline underline-offset-4"
+                            >See the Landlords page<span class="sr-only">
+                                (opens in a new tab)</span
+                            ></a
+                        >.
+                    </template>
+                </p>
             </Panel>
 
             <Panel

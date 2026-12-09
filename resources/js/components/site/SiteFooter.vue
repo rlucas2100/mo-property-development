@@ -9,6 +9,7 @@ import {
     accessibility,
     cookies,
     credits,
+    landlords,
     login,
     london,
     privacy,
@@ -24,7 +25,7 @@ const site = computed(() => page.props.site);
 const phoneUrl = computed(() => telUrl(site.value?.phone));
 const whatsapp = computed(() => whatsappUrl(site.value?.whatsapp));
 
-const groups = [
+const groups = computed(() => [
     {
         heading: 'Find a home',
         links: [
@@ -39,10 +40,13 @@ const groups = [
         links: [
             { label: 'Help for tenants', href: tenantsHelp.url() },
             { label: 'Ask a question', href: enquire.url() },
+            ...(site.value?.agency
+                ? [{ label: 'For landlords', href: landlords.url() }]
+                : []),
             { label: 'About us', href: about.url() },
         ],
     },
-];
+]);
 const legal = [
     { label: 'Privacy', href: privacy.url() },
     { label: 'Cookies', href: cookies.url() },

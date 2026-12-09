@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /*
 | Evening drawings of each kind of home, used until real photos are added.
-| Gold lines on Tyrian purple, with a few windows lit.
+| Gold lines on Tyrian purple, with a few windows lit. Also a small shop made
+| into a letting office, for the page for landlords.
 */
 import { computed, useId } from 'vue';
 import type { ArtKind } from '@/types';
@@ -39,6 +40,15 @@ const BRICK = '#45183f';
 const mansionBays = [118, 200, 282];
 const mansionFloors = [92, 124, 156, 188, 220];
 const mansionPiers = [87, 159, 241, 313];
+
+// The letting office: sash windows over the shop, and property cards in the
+// shop window, three panes of two.
+const shopWindows = [82, 120].flatMap((y, floor) =>
+    [114, 185, 256].map((x, n) => ({ x, y, on: lit(floor + 2, n) })),
+);
+const shopCards = [109, 154, 199].flatMap((x) =>
+    [198, 216].map((y) => ({ x, y })),
+);
 
 // Riverside flats seen across the Thames: six floors of tall windows over
 // glass balconies, with a penthouse on top.
@@ -527,6 +537,136 @@ const riverDashes: [number, number, number][] = [
                     d="M120 250c4-8 14-10 20-4M286 250c4-9 14-10 20-3"
                     opacity="0.6"
                 />
+            </template>
+
+            <!-- A small shop on the high street, now a letting office: cards in the window -->
+            <template v-else-if="art === 'shopfront'">
+                <!-- The shops either side, closed for the evening -->
+                <rect x="10" y="100" width="80" height="150" :fill="ROOF" />
+                <path d="M6 100h84" stroke-width="2" />
+                <rect x="26" y="118" width="18" height="26" :fill="DARK" />
+                <rect
+                    x="58"
+                    y="118"
+                    width="18"
+                    height="26"
+                    :fill="LIT"
+                    fill-opacity="0.75"
+                />
+                <path d="M10 180h80" stroke-width="2" />
+                <rect x="18" y="192" width="64" height="44" :fill="DARK" />
+                <rect x="310" y="86" width="84" height="164" :fill="ROOF" />
+                <path d="M310 86h88" stroke-width="2" />
+                <rect x="326" y="104" width="18" height="26" :fill="DARK" />
+                <rect x="360" y="104" width="18" height="26" :fill="DARK" />
+                <path d="M310 176h84" stroke-width="2" />
+                <rect x="318" y="190" width="68" height="46" :fill="DARK" />
+
+                <!-- The office: two floors of flats over the shop -->
+                <rect x="90" y="62" width="220" height="188" :fill="BODY" />
+                <path d="M84 62h232" stroke-width="2.4" />
+                <path d="M90 70h220" stroke-width="1" opacity="0.5" />
+                <template v-for="(w, i) in shopWindows" :key="`w${i}`">
+                    <rect
+                        :x="w.x"
+                        :y="w.y"
+                        width="30"
+                        height="28"
+                        :fill="w.on ? LIT : DARK"
+                        :fill-opacity="w.on ? 0.85 : 1"
+                    />
+                    <path
+                        :d="`M${w.x} ${w.y + 14}h30M${w.x - 3} ${w.y + 28}h36`"
+                        stroke-width="1.2"
+                    />
+                </template>
+
+                <!-- The sign over the shop, with a house in the middle -->
+                <path d="M82 158h236" stroke-width="2.6" />
+                <rect x="96" y="162" width="208" height="22" :fill="ROOF" />
+                <path
+                    d="M124 173h56M220 173h56"
+                    stroke-width="2.4"
+                    opacity="0.9"
+                />
+                <path d="M191 179v-8l9-6.5 9 6.5v8Z" :fill="LIT" />
+                <rect x="88" y="158" width="8" height="28" :fill="ROOF" />
+                <rect x="304" y="158" width="8" height="28" :fill="ROOF" />
+                <path d="M90 186v64M98 186v64M302 186v64M310 186v64" />
+
+                <!-- The shop window, lit, with homes to let on cards -->
+                <rect
+                    x="104"
+                    y="192"
+                    width="136"
+                    height="44"
+                    :fill="LIT"
+                    fill-opacity="0.3"
+                />
+                <template v-for="(c, i) in shopCards" :key="`c${i}`">
+                    <rect
+                        :x="c.x"
+                        :y="c.y"
+                        width="35"
+                        height="14"
+                        :fill="LIT"
+                        fill-opacity="0.92"
+                        stroke-width="1"
+                    />
+                    <path
+                        :d="`M${c.x + 6} ${c.y + 11}v-4.5l4.5-3.5 4.5 3.5v4.5ZM${c.x + 20} ${c.y + 5}h10M${c.x + 20} ${c.y + 9}h7`"
+                        :stroke="DARK"
+                        stroke-width="1.1"
+                    />
+                </template>
+                <path d="M149.3 192v44M194.7 192v44" stroke-width="1.4" />
+                <rect x="104" y="236" width="136" height="14" :fill="ROOF" />
+                <rect
+                    x="110"
+                    y="240"
+                    width="124"
+                    height="6"
+                    stroke-width="1"
+                    opacity="0.6"
+                />
+
+                <!-- The door, with a fanlight -->
+                <rect x="254" y="190" width="36" height="60" :fill="DOOR" />
+                <rect
+                    x="254"
+                    y="190"
+                    width="36"
+                    height="10"
+                    :fill="LIT"
+                    fill-opacity="0.7"
+                />
+                <rect
+                    x="261"
+                    y="207"
+                    width="22"
+                    height="20"
+                    :fill="LIT"
+                    fill-opacity="0.5"
+                    stroke-width="1.1"
+                />
+                <circle cx="284" cy="234" r="1.6" :fill="LIT" stroke="none" />
+
+                <!-- A hanging sign with a key, and a street lamp -->
+                <path d="M90 140H66M74 140v6M84 140v6" stroke-width="1.4" />
+                <rect x="62" y="146" width="28" height="20" :fill="ROOF" />
+                <circle cx="70" cy="156" r="3.5" />
+                <path
+                    d="M73.5 156h10M80 156v3M83.5 156v2.5"
+                    stroke-width="1.3"
+                />
+                <path d="M356 250V148" stroke-width="2.2" />
+                <path d="M350 250h12" stroke-width="2.4" />
+                <path
+                    d="M348 148h16l-3-13h-10Z"
+                    :fill="LIT"
+                    fill-opacity="0.85"
+                />
+                <path d="M351 135l5-5 5 5" />
             </template>
 
             <!-- Victorian terrace -->

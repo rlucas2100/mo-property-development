@@ -94,6 +94,13 @@ class SettingsController extends Controller
             'analytics_summary_months' => ['sometimes', 'integer', 'min:12', 'max:120'],
             'sms_enabled' => ['sometimes', 'boolean'],
             'sms_monthly_cap' => ['sometimes', 'integer', 'min:0', 'max:5000'],
+            'agency_enabled' => ['sometimes', 'boolean'],
+            'agency_fees' => ['sometimes', 'nullable', 'string', 'max:3000'],
+            'agency_redress' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'agency_cmp' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'agency_cmp_url' => ['sometimes', 'nullable', 'url:https', 'max:500'],
+        ], [
+            'agency_cmp_url.url' => 'Paste the full link to the certificate, starting with https://',
         ]);
 
         if (! empty($data['notify_email'])) {

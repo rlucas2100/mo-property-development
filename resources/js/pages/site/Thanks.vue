@@ -8,7 +8,7 @@ import { home } from '@/routes';
 import { index as homesIndex } from '@/routes/properties';
 
 const props = defineProps<{
-    type: 'rent' | 'viewing' | 'short_stay' | 'general';
+    type: 'rent' | 'viewing' | 'short_stay' | 'general' | 'landlord';
 }>();
 const page = usePage();
 const phone = computed(() => page.props.site?.phone);
@@ -22,6 +22,8 @@ const next = computed(
             short_stay:
                 'We will check the dates and reply within a day to confirm your stay and how to pay.',
             general: 'We will reply within a day.',
+            landlord:
+                'We will reply within two working days to talk about your home and how we could help.',
         })[props.type],
 );
 </script>
@@ -49,10 +51,18 @@ const next = computed(
             >.
         </p>
         <div class="mt-10 flex flex-wrap gap-3">
-            <Button as-child class="min-h-12 px-6 text-base">
+            <Button
+                v-if="type !== 'landlord'"
+                as-child
+                class="min-h-12 px-6 text-base"
+            >
                 <Link :href="homesIndex.url()">Look at more homes</Link>
             </Button>
-            <Button as-child variant="outline" class="min-h-12 px-6 text-base">
+            <Button
+                as-child
+                :variant="type === 'landlord' ? 'default' : 'outline'"
+                class="min-h-12 px-6 text-base"
+            >
                 <Link :href="home.url()">Back to the start</Link>
             </Button>
         </div>

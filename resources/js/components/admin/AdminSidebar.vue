@@ -17,6 +17,7 @@ import {
     Scale,
     Settings,
     ShieldCheck,
+    Store,
     Sun,
     UserCog,
     Users,
@@ -181,6 +182,7 @@ const groups: { label: string | null; items: Item[] }[] = [
 
 const footer: Item[] = [
     { label: 'Landlord guide', href: admin.guide.url(), icon: Scale },
+    { label: 'Agent guide', href: admin.agentGuide.url(), icon: Store },
     {
         label: 'People',
         href: admin.users.index.url(),

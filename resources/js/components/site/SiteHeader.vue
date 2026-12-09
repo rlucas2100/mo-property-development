@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/sheet';
 import { useActivePath } from '@/composables/useActivePath';
 import { telUrl } from '@/lib/contact';
-import { about, london, shortStays, surrey } from '@/routes';
+import { about, landlords, london, shortStays, surrey } from '@/routes';
 import { create as enquire } from '@/routes/enquiries';
 import { index as homes } from '@/routes/properties';
 import { help as tenantsHelp } from '@/routes/tenants';
@@ -24,14 +24,18 @@ const page = usePage();
 const { isActive } = useActivePath();
 const open = ref(false);
 
-const links = [
+const links = computed(() => [
     { label: 'Homes', href: homes.url() },
     { label: 'Short stays', href: shortStays.url() },
     { label: 'London', href: london.url() },
     { label: 'Surrey', href: surrey.url() },
     { label: 'Tenants', href: tenantsHelp.url() },
+    // Letting and managing other landlords' homes, while it's switched on in Settings.
+    ...(page.props.site?.agency
+        ? [{ label: 'Landlords', href: landlords.url() }]
+        : []),
     { label: 'About us', href: about.url() },
-];
+]);
 const phone = computed(() => page.props.site?.phone);
 const phoneUrl = computed(() => telUrl(phone.value));
 
@@ -52,13 +56,13 @@ watch(
 
             <nav
                 aria-label="Main"
-                class="ml-8 hidden items-center gap-1 lg:flex"
+                class="ml-4 hidden items-center gap-0.5 lg:flex xl:ml-8 xl:gap-1"
             >
                 <Link
                     v-for="link in links"
                     :key="link.href"
                     :href="link.href"
-                    class="relative rounded-md px-3 py-2 text-[0.95rem] font-medium text-foreground/80 transition-colors hover:text-tyrian-700 aria-[current=page]:text-tyrian-800 aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:-bottom-[0.9rem] aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-gold-400 dark:hover:text-white dark:aria-[current=page]:text-white"
+                    class="relative rounded-md px-2 py-2 text-[0.95rem] font-medium whitespace-nowrap text-foreground/80 transition-colors hover:text-tyrian-700 aria-[current=page]:text-tyrian-800 aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-2 aria-[current=page]:after:-bottom-[0.9rem] aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-gold-400 xl:px-3 xl:aria-[current=page]:after:inset-x-3 dark:hover:text-white dark:aria-[current=page]:text-white"
                     :aria-current="isActive(link.href) ? 'page' : undefined"
                     >{{ link.label }}</Link
                 >

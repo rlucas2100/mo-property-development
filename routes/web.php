@@ -46,6 +46,7 @@ Route::post('enquire', [EnquiryController::class, 'store'])->middleware('throttl
 Route::get('enquire/thank-you', [EnquiryController::class, 'thanks'])->name('enquiries.thanks');
 
 Route::get('tenants', [PageController::class, 'tenants'])->name('tenants.help');
+Route::get('landlords', [PageController::class, 'landlords'])->name('landlords');
 Route::get('about', [PageController::class, 'about'])->name('about');
 Route::get('privacy', [PageController::class, 'privacy'])->name('privacy');
 Route::get('accessibility', [PageController::class, 'accessibility'])->name('accessibility');

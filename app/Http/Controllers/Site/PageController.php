@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
+use App\Models\Property;
 use App\Services\Analytics\Aggregator;
 use App\Services\Analytics\Collector;
 use App\Services\Analytics\Consent;
@@ -10,10 +11,12 @@ use App\Services\ClaudeSummaries;
 use App\Support\Catalog;
 use App\Support\Seo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** The plain pages: help for tenants, about us, privacy, cookies, accessibility and credits. */
+/** The plain pages: help for tenants, for landlords, about us, privacy, cookies, accessibility and credits. */
 class PageController extends Controller
 {
     public function tenants(): Response
@@ -29,6 +32,45 @@ class PageController extends Controller
             ])->values(),
             'bankNote' => setting('bank_details_note'),
         ])->withViewData('seo', Seo::make('Help for tenants', 'How to report a repair, what counts as an emergency, paying rent, and your rights as a tenant.'));
+    }
+
+    /**
+     * For landlords: letting and looking after their homes for them. Until the fees
+     * and the redress scheme are filled in (Admin > Settings) the page only takes
+     * interest, because an agent must belong to a redress scheme and publish its
+     * fees before taking on any home.
+     */
+    public function landlords(): Response
+    {
+        abort_unless((bool) setting('agency_enabled'), 404);
+
+        // One fee a line: "What it's for: the fee, including VAT".
+        $fees = collect(preg_split('/\R/', (string) setting('agency_fees')) ?: [])
+            ->map(fn (string $line) => trim($line))
+            ->filter()
+            ->map(function (string $line) {
+                $parts = preg_split('/\s*:\s*/', $line, 2) ?: [$line];
+
+                return isset($parts[1]) && $parts[1] !== '' ? ['what' => $parts[0], 'cost' => Str::ucfirst($parts[1])] : ['what' => $line, 'cost' => null];
+            })
+            ->values();
+        $redress = trim((string) setting('agency_redress'));
+        $options = fn (array $items) => collect($items)->map(fn ($label, $value) => compact('value', 'label'))->values();
+
+        return Inertia::render('site/Landlords', [
+            'open' => $fees->isNotEmpty() && $redress !== '',
+            'fees' => $fees,
+            'redress' => $redress ?: null,
+            'cmp' => trim((string) setting('agency_cmp')) ?: null,
+            'cmpUrl' => setting('agency_cmp_url') ?: null,
+            'homes' => Property::query()->published()->count(),
+            'options' => [
+                'services' => $options(Catalog::AGENCY_SERVICES),
+                'propertyTypes' => $options(Catalog::PROPERTY_TYPES),
+                'situations' => $options(Catalog::AGENCY_SITUATIONS),
+            ],
+            'started' => Crypt::encryptString((string) now()->timestamp),
+        ])->withViewData('seo', Seo::make('Letting and management for landlords', 'We can find a tenant for your home, collect the rent or look after everything, in London and Surrey. Tell us about your home.'));
     }
 
     public function about(): Response

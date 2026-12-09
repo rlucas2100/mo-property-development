@@ -52,6 +52,7 @@ class HandleInertiaRequests extends Middleware
                 'emergency' => setting('emergency_note'),
                 'home' => route('home'),
                 'noindex' => (bool) config('site.noindex'),
+                'agency' => (bool) setting('agency_enabled'),   // the Landlords page is on
                 'year' => now()->year,
             ],
             'auth' => [

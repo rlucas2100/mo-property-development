@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import ContentPage from '@/components/site/ContentPage.vue';
 import PlaceholderArt from '@/components/site/PlaceholderArt.vue';
 import { telUrl } from '@/lib/contact';
+import { landlords } from '@/routes';
 import { create as enquire } from '@/routes/enquiries';
 import { index as homesIndex } from '@/routes/properties';
 
@@ -33,6 +34,11 @@ const phoneUrl = computed(() => telUrl(site.value?.phone));
                 >
                 When you message us, you're dealing directly with your landlord,
                 not an agent.
+            </p>
+            <p v-if="site?.agency">
+                Own a home in London or Surrey? We can let it or look after it
+                for you too. See our
+                <Link :href="landlords.url()">page for landlords</Link>.
             </p>
         </section>
 

@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -27,7 +28,7 @@ class EnquiryController extends Controller
         $homes = Property::query()->published()->with(['rooms', 'area'])->orderBy('sort_order')->get();
         $chosen = $homes->firstWhere('slug', $request->query('home'));
         $room = $chosen?->letsRooms() ? $chosen->rooms->firstWhere('slug', $request->query('room')) : null;
-        $type = in_array($request->query('type'), array_keys(Catalog::ENQUIRY_TYPES), true)
+        $type = in_array($request->query('type'), array_keys(Arr::except(Catalog::ENQUIRY_TYPES, 'landlord')), true)
             ? $request->query('type')
             : ($chosen?->let_type === 'short_stay' ? 'short_stay' : ($chosen ? 'rent' : 'general'));
 
@@ -47,7 +48,9 @@ class EnquiryController extends Controller
                     ? collect($calendar->busyNights($p, forFeed: false))->map(fn ($e) => ['start' => $e['start'], 'end' => $e['end']])->values()
                     : [],
             ])->values(),
-            'types' => collect(Catalog::ENQUIRY_TYPES)->map(fn ($label, $value) => compact('value', 'label'))->values(),
+            // Landlords ask about their own homes on the Landlords page instead.
+            'types' => collect(Catalog::ENQUIRY_TYPES)->except('landlord')->map(fn ($label, $value) => compact('value', 'label'))->values(),
+            'landlordsUrl' => setting('agency_enabled') ? route('landlords') : null,
             'initial' => [
                 'type' => $type,
                 'property_id' => $chosen?->id,
@@ -59,8 +62,9 @@ class EnquiryController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $landlord = $request->input('type') === 'landlord';
         $data = $request->validate([
-            'type' => ['required', Rule::in(array_keys(Catalog::ENQUIRY_TYPES))],
+            'type' => ['required', Rule::in(array_keys(setting('agency_enabled') ? Catalog::ENQUIRY_TYPES : Arr::except(Catalog::ENQUIRY_TYPES, 'landlord')))],
             'property_id' => ['nullable', Rule::exists('properties', 'id')->where('status', 'published')->whereNull('deleted_at')],
             'room_id' => ['nullable', Rule::exists('rooms', 'id')->where('property_id', $request->integer('property_id'))],
             'name' => ['required', 'string', 'max:120'],
@@ -74,24 +78,53 @@ class EnquiryController extends Controller
             'check_in' => [Rule::requiredIf($request->input('type') === 'short_stay'), 'nullable', 'date', 'after_or_equal:today', 'before:+2 years'],
             'check_out' => [Rule::requiredIf($request->input('type') === 'short_stay'), 'nullable', 'date', 'after:check_in'],
             'guests' => ['nullable', 'integer', 'min:1', 'max:16'],
+            // A landlord's own home (the Landlords page): never its full address.
+            'details' => [Rule::requiredIf($landlord), 'nullable', 'array'],
+            'details.service' => [Rule::requiredIf($landlord), 'nullable', Rule::in(array_keys(Catalog::AGENCY_SERVICES))],
+            'details.area' => [Rule::requiredIf($landlord), 'nullable', 'string', 'max:80'],
+            'details.property_type' => ['nullable', Rule::in(array_keys(Catalog::PROPERTY_TYPES))],
+            'details.bedrooms' => ['nullable', 'integer', 'min:0', 'max:12'],
+            'details.situation' => ['nullable', Rule::in(array_keys(Catalog::AGENCY_SITUATIONS))],
+            'details.homes' => ['nullable', 'integer', 'min:1', 'max:500'],
             'website' => ['nullable', 'max:0'],          // a hidden box only robots fill in
             'started' => ['required', 'string'],
         ], [
             'phone.regex' => 'Please use numbers only for the phone number.',
             'check_out.after' => 'The leaving date needs to be after the arrival date.',
+            'details.service.required' => 'Please choose what you would like help with.',
+            'details.area.required' => 'Please tell us where the home is.',
             'website.max' => 'Something went wrong. Please try again.',
         ]);
 
         $spam = $this->looksAutomated($data['started']);
         $data = collect($data)->except(['website', 'started'])->all();
+        if ($landlord) {
+            // About the landlord's own home, not one of ours.
+            $data['property_id'] = $data['room_id'] = null;
+            $data['details'] = array_filter(
+                Arr::only($data['details'] ?? [], ['service', 'area', 'property_type', 'bedrooms', 'situation', 'homes']),
+                fn ($value) => $value !== null && $value !== '',
+            );
+        } else {
+            unset($data['details']);
+        }
         $enquiry = Enquiry::query()->create($data + ['status' => $spam ? 'spam' : 'new']);
 
         if (! $spam) {
             $enquiry->load('property', 'room');
-            $about = $enquiry->room ? $enquiry->room->name.', '.$enquiry->property->name : ($enquiry->property->name ?? 'a general question');
-            Activity::log('enquiry_received', 'New enquiry from '.$enquiry->name.' about '.$about, $enquiry);
+            $about = match (true) {
+                $landlord => $enquiry->landlordHome() ?? 'their home',
+                (bool) $enquiry->room => $enquiry->room->name.', '.$enquiry->property->name,
+                default => $enquiry->property->name ?? 'a general question',
+            };
+            Activity::log('enquiry_received', ($landlord ? 'New landlord enquiry from ' : 'New enquiry from ').$enquiry->name.' about '.$about, $enquiry);
 
             $lines = ['From '.$enquiry->name.', about '.$about.'.'];
+            foreach ($enquiry->landlordAnswers() as $answer) {
+                if ($answer['label'] !== 'The home') {
+                    $lines[] = $answer['label'].': '.$answer['value'].'.';
+                }
+            }
             if ($enquiry->type === 'short_stay' && $enquiry->check_in) {
                 $lines[] = 'Dates: '.$enquiry->check_in->format('D j M').' to '.$enquiry->check_out->format('D j M Y').($enquiry->guests ? ', '.$enquiry->guests.' guests' : '').'.';
             }
@@ -106,6 +139,9 @@ class EnquiryController extends Controller
                 'viewing' => "Viewing request from {$first} for {$about}.",
                 'short_stay' => "Short stay request from {$first}".($enquiry->check_in ? ': '.$enquiry->check_in->format('j M').' to '.$enquiry->check_out?->format('j M').($enquiry->guests ? ", {$enquiry->guests} guests" : '') : '').'.',
                 'general' => "New question from {$first}.",
+                'landlord' => ($enquiry->details['service'] ?? 'not_sure') === 'not_sure'
+                    ? "Landlord enquiry from {$first} about ".($enquiry->landlordHome(false) ?? 'their home').'.'
+                    : "Landlord enquiry from {$first}: ".lcfirst(Catalog::label(Catalog::AGENCY_SERVICES, $enquiry->details['service'])).' for '.($enquiry->landlordHome(false) ?? 'their home').'.',
                 default => "New enquiry from {$first} about {$about}.",
             };
             Notify::admins(Catalog::label(Catalog::ENQUIRY_TYPES, $enquiry->type).': '.$enquiry->name, $lines, route('admin.enquiries.show', $enquiry), 'Read and reply',

@@ -20,6 +20,7 @@ class SitemapController extends Controller
             [route('enquiries.create'), null, '0.6'],
             [route('tenants.help'), null, '0.5'],
             [route('about'), null, '0.4'],
+            ...(setting('agency_enabled') ? [[route('landlords'), null, '0.5']] : []),
             [route('accessibility'), null, '0.3'],
             [route('privacy'), null, '0.2'],
         ];

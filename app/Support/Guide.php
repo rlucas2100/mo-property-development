@@ -383,10 +383,4 @@ final class Guide
             'related' => ['renters-rights-act'],
         ],
     ];
-
-    /** @return list<array{key: string, title: string, icon: string, short: string}> */
-    public static function list(): array
-    {
-        return collect(self::TOPICS)->map(fn ($t, $key) => ['key' => $key, 'title' => $t['title'], 'icon' => $t['icon'], 'short' => $t['short']])->values()->all();
-    }
 }
